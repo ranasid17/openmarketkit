@@ -39,7 +39,8 @@ class ProbePackagingTests(unittest.TestCase):
 
     def test_does_not_publish_partial_or_replace_existing_directory(self):
         target = self.root / "Build with spaces"
-        with patch.object(package, "assemble", side_effect=RuntimeError("failed")):
+        with patch.object(package.receipt, "revision", return_value="a" * 40), \
+                patch.object(package, "assemble", side_effect=RuntimeError("failed")):
             with self.assertRaises(RuntimeError):
                 package.package(target)
             self.assertFalse(target.exists())

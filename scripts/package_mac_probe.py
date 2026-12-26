@@ -1,5 +1,6 @@
 """Build an internal .app and disk image for packaging checks only."""
 import argparse
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -8,9 +9,10 @@ import subprocess
 import tempfile
 
 if __package__:
-    from . import build_mac_runtime as runtime
+    from . import build_mac_runtime as runtime, mac_probe_receipt as receipt
 else:
     import build_mac_runtime as runtime
+    import mac_probe_receipt as receipt
 
 NAME = "OpenMarketKit Internal Probe"
 APP = NAME + ".app"
@@ -51,7 +53,7 @@ def check_layout(app):
     return worker
 
 
-def assemble(output):
+def assemble(output, commit):
     # Keep only the app, license and readme in the image, never build folders.
     volume = output / "volume"
     volume.mkdir()
@@ -62,10 +64,11 @@ def assemble(output):
         (frozen / f"{runtime.BINARY}.app").rename(app)
     plist = app / "Contents/Info.plist"
     info = plistlib.loads(plist.read_bytes())
-    info.update(METADATA)
+    info.update(METADATA, OpenMarketKitRevision=commit)
     plist.write_bytes(plistlib.dumps(info))
     # Refresh the ad-hoc bundle seal after changing the plist.
     subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", app], check=True)
+    receipt.signature(app)
     runtime.smoke(check_layout(app))
     shutil.copyfile(runtime.ROOT / "LICENSE", volume / "LICENSE")
     (volume / "README.txt").write_text(NOTICE)
@@ -79,15 +82,42 @@ def package(destination):
     destination = destination.absolute()
     if os.path.lexists(destination):
         raise FileExistsError("Choose a new output directory")
+    commit = receipt.revision(runtime.ROOT)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         staged = Path(tmp) / "probe"
         staged.mkdir(mode=0o700)
-        assemble(staged)
+        assemble(staged, commit)
+        record = receipt.record(staged, IMAGE, commit, runtime.inventory())
+        receipt.check_image_copy(staged / IMAGE, record["volume_sha256"], APP)
+        if receipt.revision(runtime.ROOT) != commit:
+            raise ValueError("Checkout changed during packaging")
+        path = staged / receipt.RECEIPT
+        path.write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")
+        digest = receipt.sha256(path)
         staged.rename(destination)
+    print(f"Revision {commit}\nReceipt SHA-256 {digest}")
     return destination / IMAGE
+
+
+def verify(output, commit, digest):
+    output = output.absolute()
+    receipt.validate(output, IMAGE, commit, digest)
+    app = output / "volume" / APP
+    check_layout(app)
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    if info.get("OpenMarketKitRevision") != commit:
+        raise ValueError("Unexpected revision in signed bundle")
+    receipt.signature(app)
+    subprocess.run(["/usr/bin/hdiutil", "verify", output / IMAGE], check=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    print(package(parser.parse_args().destination))
+    parser.add_argument("--verify", nargs=2, metavar=("COMMIT", "RECEIPT_SHA256"))
+    args = parser.parse_args()
+    if args.verify:
+        verify(args.destination, *args.verify)
+        print("Verified internal probe")
+    else:
+        print(package(args.destination))
