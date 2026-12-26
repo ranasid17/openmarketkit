@@ -66,14 +66,15 @@ def open_library(root):
     check_tree(root)
     marker = root / MARKER
     existing = marker.exists()
+    empty = not any(root.iterdir())
     if existing:
         if marker.read_bytes() != FORMAT or not (root / JOBS).is_file():
             raise ValueError('Incomplete or unsupported library')
-    elif any(root.iterdir()) and not (root / JOBS).is_file():
+    elif not empty and not (root / JOBS).is_file():
         raise ValueError('Unrecognized library')
     # Also take the original worker lock. A legacy service using this path
     # must never race recovery of an interrupted job.
-    with JobWorker(root) as jobs:
+    with JobWorker(root, require_existing=not empty) as jobs:
         if not existing:
             atomic(marker, FORMAT)
         yield jobs

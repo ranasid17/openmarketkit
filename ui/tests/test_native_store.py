@@ -1,8 +1,10 @@
 """Native library isolation, process ownership and offline recovery."""
+from contextlib import closing
 from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
+import sqlite3
 import stat
 import tempfile
 import unittest
@@ -11,6 +13,7 @@ from unittest.mock import patch
 from test_native import NativeProcess
 from jobs_demo import bars, crash, CREDENTIAL, FakeAdapter, fixture_worker, wait_for
 from ui.download_store import read_download
+from ui.jobs import JobError, JobWorker
 from ui.native_store import JOBS, library_slot, MARKER, open_library
 
 
@@ -31,6 +34,47 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(OSError), library_slot():
             self.fail('Redirected lock')
         self.assertFalse((self.home / 'other').exists())
+
+    def test_existing_database_must_match_before_recovery(self):
+        with library_slot() as root:
+            with open_library(root):
+                pass
+            database = root / JOBS
+            marker = root / MARKER
+
+            def snapshot():
+                return {p.relative_to(root): p.read_bytes() for p in root.rglob('*') if p.is_file()}
+
+            def reject_unchanged():
+                before = snapshot()
+                with self.assertRaisesRegex(JobError, 'INVALID_JOB_STORE'), open_library(root):
+                    self.fail('Unexpected database accepted')
+                self.assertEqual(snapshot(), before)
+
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("INSERT INTO jobs(id, token_hash, descriptor, state) VALUES ('a','b',X'00','running')")
+                db.execute('DROP TABLE pages')
+            reject_unchanged()
+            database.write_bytes(b'')
+            reject_unchanged()
+            marker.unlink()
+            with closing(sqlite3.connect(database)) as db:
+                db.execute('CREATE TABLE unrelated (value TEXT)')
+            reject_unchanged()
+
+    def test_adopt_legacy_worker_store_without_reinitializing(self):
+        with library_slot() as root:
+            root.mkdir(mode=0o700)
+            # A1 used the standard worker directly, without a version marker.
+            with JobWorker(root):
+                pass
+            database = root / JOBS
+            before = database.read_bytes()
+            self.assertFalse((root / MARKER).exists())
+            with open_library(root) as worker:
+                self.assertEqual(worker.pending(), [])
+            self.assertEqual(database.read_bytes(), before)
+            self.assertTrue((root / MARKER).exists())
 
     def test_version_missing_database_and_invalid_entries(self):
         with library_slot() as root:
