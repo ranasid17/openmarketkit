@@ -44,6 +44,11 @@ class ProbeReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "digest"):
             self.validate()
 
+    def test_rejects_partial_loss_of_execute_permissions(self):
+        self.worker.chmod(0o700)
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            self.validate()
+
     def test_rejects_modified_executable_mode_and_outside_link(self):
         self.worker.chmod(0o644)
         with self.assertRaisesRegex(ValueError, "mismatch"):

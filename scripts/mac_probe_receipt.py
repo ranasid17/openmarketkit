@@ -43,7 +43,7 @@ def volume_digest(root):
         elif stat.S_ISDIR(mode):
             records.append((relative, "dir"))
         elif stat.S_ISREG(mode):
-            records.append((relative, "file", bool(mode & 0o111), sha256(path)))
+            records.append((relative, "file", mode & 0o111, sha256(path)))
         else:
             raise ValueError("Unexpected volume entry")
     return hashlib.sha256(json.dumps(records, separators=(",", ":")).encode()).hexdigest()
