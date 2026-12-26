@@ -1,5 +1,6 @@
 """Restore only into a new private home from stopped synthetic backups."""
 from contextlib import closing
+import json
 import os
 from pathlib import Path
 import sqlite3
@@ -11,7 +12,8 @@ from drift_data.option_import import reopen, save_examples
 from jobs_demo import CREDENTIAL, REQUEST, bars, fixture_worker, wait_for
 from test_download_store import result_fixture
 from test_provider_adapter import FakeAdapter, reference
-from ui.download_store import DownloadError, publish_download, read_download
+from ui import library
+from ui.download_store import DownloadError, publish_download, read_download, verify_download
 from ui.jobs import JobWorker
 from ui.native_store import JOBS, library_path, library_slot, open_library
 from ui.restore_volume import _inventory, restore
@@ -59,8 +61,9 @@ class RestoreTests(unittest.TestCase):
     def completed_job(self):
         with fixture_worker(self.backup, FakeAdapter([reference(), bars(2)])) as worker:
             job = worker.submit(REQUEST, 'fixture-restore-coverage', CREDENTIAL)
-            wait_for(worker, job, {'completed'})
+            status = wait_for(worker, job, {'completed'})
         self.assertEqual(restore(self.backup)['datasets'], 1)
+        return status['dataset_id']
 
     def assert_rejected(self):
         before = _inventory(self.backup)
@@ -69,6 +72,37 @@ class RestoreTests(unittest.TestCase):
                 restore(self.backup, activate=activate)
             self.assertFalse(self.root.exists())
             self.assertEqual(_inventory(self.backup), before)
+
+    def test_removed_download_stays_hidden_after_activation(self):
+        key = self.completed_job()
+        library.remove(self.backup, key)
+        preview = restore(self.backup)
+        self.assertEqual(preview['datasets'], 0)
+        restore(self.backup, activate=preview['fingerprint'])
+        self.assertEqual(library.catalog(self.root)['items'], [])
+        with self.assertRaises(library.DatasetNotFound):
+            library.dataset(self.root, key)
+        retained = verify_download(self.root / 'downloads/v1/datasets' / key)
+        self.assertEqual(retained['dataset_id'], key)
+
+    def test_removed_download_still_requires_verified_evidence(self):
+        key = self.completed_job()
+        library.remove(self.backup, key)
+        files = self.backup / 'downloads/v1/datasets' / key
+        manifest = files / 'manifest.json'
+        original = manifest.read_bytes()
+        manifest.write_text(json.dumps(dict(json.loads(original), dataset_id='0' * 64)))
+        self.assert_rejected()
+        manifest.write_bytes(original)
+        (files / 'bars.parquet').unlink()
+        self.assert_rejected()
+
+    def test_removed_download_still_requires_matching_job_coverage(self):
+        key = self.completed_job()
+        library.remove(self.backup, key)
+        with closing(sqlite3.connect(self.backup / JOBS)) as db, db:
+            db.execute("UPDATE jobs SET coverage='{}'")
+        self.assert_rejected()
 
     def test_completed_job_coverage_must_match_verified_dataset(self):
         self.completed_job()

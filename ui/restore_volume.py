@@ -12,8 +12,9 @@ import tempfile
 from drift_data.option_import import catalog, reopen
 from drift_data.provider.dispatch import read_dispatch
 from drift_data.storage.store import Store, canonical, digest, _sync_dir
-from ui.download_store import read_download
+from ui.download_store import read_download, verify_download
 from ui.jobs import TRANSITIONS
+from ui.library import identifier
 from ui.native_store import JOBS, MARKER, _owned, check_tree, library_path, library_slot, open_library
 from ui.options import describe
 
@@ -76,10 +77,11 @@ def verify(root):
     _check_database(root / JOBS, {'jobs', 'pages', 'batches'})
     counts = dict(datasets=0, imports=0, options=0, interrupted=0)
     coverage_hashes = {}
-    path = downloads / 'catalog.sqlite3'
-    if path.exists():
-        _check_database(path, {'datasets'})
-        with closing(sqlite3.connect(path)) as db:
+    stock_catalog = downloads / 'catalog.sqlite3'
+    has_catalog = stock_catalog.exists()
+    if has_catalog:
+        _check_database(stock_catalog, {'datasets'})
+        with closing(sqlite3.connect(stock_catalog)) as db:
             for key, in db.execute('SELECT id FROM datasets'):
                 coverage_hashes[key] = read_download(root, key)['coverage_hash']
                 counts['datasets'] += 1
@@ -108,8 +110,15 @@ def verify(root):
             worker._checkpoint(db, row)
             status = worker.status(row['id'])
             if row['state'] == 'completed':
-                expected = coverage_hashes.get(status['dataset_id'])
-                if expected != digest(canonical(status['coverage'])):
+                key = identifier(status['dataset_id'])
+                if key not in coverage_hashes and has_catalog:
+                    # Removing a download unpublishes it but keeps its job and
+                    # files. Verify those privately without recreating a row.
+                    retained = verify_download(downloads / 'datasets' / key)
+                    if retained.get('dataset_id') != key:
+                        raise ValueError('Retained download identity mismatch')
+                    coverage_hashes[key] = retained['coverage_hash']
+                if coverage_hashes.get(key) != digest(canonical(status['coverage'])):
                     raise ValueError('Completed job does not match a verified download')
             counts['interrupted'] += row['state'] == 'interrupted'
     return counts
