@@ -1,4 +1,5 @@
 """Restore only into a new private home from stopped synthetic backups."""
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -7,7 +8,9 @@ import unittest
 from unittest.mock import patch
 
 from drift_data.option_import import reopen, save_examples
+from jobs_demo import CREDENTIAL, REQUEST, bars, fixture_worker, wait_for
 from test_download_store import result_fixture
+from test_provider_adapter import FakeAdapter, reference
 from ui.download_store import DownloadError, publish_download, read_download
 from ui.jobs import JobWorker
 from ui.native_store import JOBS, library_path, library_slot, open_library
@@ -52,6 +55,58 @@ class RestoreTests(unittest.TestCase):
         with self.assertRaises(sqlite3.DatabaseError):
             restore(self.backup, activate=_inventory(self.backup))
         self.assertFalse(self.root.exists())
+
+    def completed_job(self):
+        with fixture_worker(self.backup, FakeAdapter([reference(), bars(2)])) as worker:
+            job = worker.submit(REQUEST, 'fixture-restore-coverage', CREDENTIAL)
+            wait_for(worker, job, {'completed'})
+        self.assertEqual(restore(self.backup)['datasets'], 1)
+
+    def assert_rejected(self):
+        before = _inventory(self.backup)
+        for activate in (None, before):
+            with self.assertRaises((ValueError, sqlite3.DatabaseError)):
+                restore(self.backup, activate=activate)
+            self.assertFalse(self.root.exists())
+            self.assertEqual(_inventory(self.backup), before)
+
+    def test_completed_job_coverage_must_match_verified_dataset(self):
+        self.completed_job()
+        for value in ('{', '{}'):
+            with closing(sqlite3.connect(self.backup / JOBS)) as db, db:
+                db.execute('UPDATE jobs SET coverage=?', (value,))
+            self.assert_rejected()
+
+    def test_missing_job_coverage_column_blocks_activation(self):
+        self.completed_job()
+        with closing(sqlite3.connect(self.backup / JOBS)) as db, db:
+            db.execute('ALTER TABLE jobs DROP COLUMN coverage')
+        self.assert_rejected()
+
+    def test_interrupted_first_publish_without_catalog_can_retry(self):
+        result = result_fixture()
+        with patch('ui.download_store.os.rename', side_effect=OSError('interrupted')):
+            with self.assertRaises(OSError):
+                publish_download(self.backup, result)
+        preview = restore(self.backup)
+        self.assertEqual(preview['datasets'], 0)
+        restore(self.backup, activate=preview['fingerprint'])
+        with library_slot() as root, open_library(root):
+            key, _ = publish_download(root, result)
+            self.assertEqual(read_download(root, key)['row_count'], 5)
+
+    def test_missing_catalog_with_download_files_blocks_activation(self):
+        publish_download(self.backup, result_fixture())
+        (self.backup / 'downloads/v1/catalog.sqlite3').unlink()
+        self.assert_rejected()
+
+    def test_completed_job_alone_requires_a_catalog(self):
+        self.completed_job()
+        downloads = self.backup / 'downloads/v1'
+        (downloads / 'catalog.sqlite3').unlink()
+        for name in ('datasets', 'attempts'):
+            (downloads / name).rename(self.home / name)
+        self.assert_rejected()
 
     def test_changed_backup_and_interrupted_activation(self):
         preview = restore(self.backup)

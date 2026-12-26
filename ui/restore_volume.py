@@ -11,7 +11,7 @@ import tempfile
 
 from drift_data.option_import import catalog, reopen
 from drift_data.provider.dispatch import read_dispatch
-from drift_data.storage.store import Store, canonical, _sync_dir
+from drift_data.storage.store import Store, canonical, digest, _sync_dir
 from ui.download_store import read_download
 from ui.jobs import TRANSITIONS
 from ui.native_store import JOBS, MARKER, _owned, check_tree, library_path, library_slot, open_library
@@ -75,13 +75,20 @@ def verify(root):
         raise ValueError('Expected a Drift volume')
     _check_database(root / JOBS, {'jobs', 'pages', 'batches'})
     counts = dict(datasets=0, imports=0, options=0, interrupted=0)
-    if (downloads / 'catalog.sqlite3').exists() or (downloads / 'datasets').exists():
-        path = downloads / 'catalog.sqlite3'
+    coverage_hashes = {}
+    path = downloads / 'catalog.sqlite3'
+    if path.exists():
         _check_database(path, {'datasets'})
         with closing(sqlite3.connect(path)) as db:
             for key, in db.execute('SELECT id FROM datasets'):
-                read_download(root, key)
+                coverage_hashes[key] = read_download(root, key)['coverage_hash']
                 counts['datasets'] += 1
+    else:
+        # A first publish can fail before either rename or catalog creation.
+        for name in ('datasets', 'attempts'):
+            folder = downloads / name
+            if folder.exists() and any(folder.iterdir()):
+                raise ValueError('Missing download catalog')
     if (root / 'option-imports').exists():
         _check_database(root / 'option-imports/library.sqlite3', {'imports', 'evidence'})
         for item in catalog(root):
@@ -99,6 +106,11 @@ def verify(root):
             if row['state'] not in TRANSITIONS:
                 raise ValueError('Unknown job state')
             worker._checkpoint(db, row)
+            status = worker.status(row['id'])
+            if row['state'] == 'completed':
+                expected = coverage_hashes.get(status['dataset_id'])
+                if expected != digest(canonical(status['coverage'])):
+                    raise ValueError('Completed job does not match a verified download')
             counts['interrupted'] += row['state'] == 'interrupted'
     return counts
 
