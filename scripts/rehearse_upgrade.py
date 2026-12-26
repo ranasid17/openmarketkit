@@ -72,7 +72,7 @@ def inspect(root, create):
 def rehearse():
     current = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory() as tmp:
-        base = Path(tmp)
+        base = Path(tmp).resolve()
         for version in ('v0.1.0-beta.3', 'v0.1.0-beta.4', 'candidate'):
             source = current
             if version != 'candidate':
@@ -90,11 +90,21 @@ def rehearse():
                     cwd=tree, env=env, text=True, input=json.dumps(ids)))
 
             original = base / (version + '-original')
-            original.mkdir()
+            original.mkdir(mode=0o700)
             receipt = exercise(source, original)
             backup = shutil.copytree(original, base / (version + '-backup'))
-            for label, tree in [('upgrade', current), ('rollback', source)]:
-                clone = shutil.copytree(backup, base / (version + label))
+            home = base / (version + '-home')
+            home.mkdir(mode=0o700)
+            env = dict(os.environ, HOME=str(home), PYTHONPATH='tests/offline_guard:src')
+            command = [sys.executable, '-m', 'ui.restore_volume', str(backup)]
+            preview = json.loads(subprocess.check_output(command, cwd=current, env=env))
+            if (preview['datasets'], preview['options'], preview['interrupted']) != (1, 1, 1):
+                raise RuntimeError('Unexpected preview counts')
+            subprocess.run([*command, '--activate', preview['fingerprint']], cwd=current,
+                           env=env, check=True, stdout=subprocess.DEVNULL)
+            native = home / 'Library/Application Support/OpenMarketKit'
+            for label, tree in [('upgrade', current), ('rollback', source), ('native', current)]:
+                clone = native if label == 'native' else shutil.copytree(backup, base / (version + label))
                 if exercise(tree, clone, [receipt['stock'], receipt['job']]) != receipt:
                     raise RuntimeError(f'{version} {label} differs')
             print(version, json.dumps(receipt), flush=True)
