@@ -49,6 +49,8 @@ enum WorkerChecks {
             wait(worker, .failed)
             precondition(openings == 0, "Opened workspace for \(mode)")
         }
+        let redirected = binary.deletingLastPathComponent().appendingPathComponent("followed")
+        precondition(!FileManager.default.fileExists(atPath: redirected.path), "Health request followed a redirect")
         try fixture("late")
         let marker = binary.deletingLastPathComponent().appendingPathComponent("pending")
         let deadline = Date().addingTimeInterval(3)
