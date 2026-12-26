@@ -67,7 +67,12 @@ loopback address and a canonical decimal port from 1 through 65535. Reserve
 stdout for this handshake. Keep credentials out of arguments and output.
 The worker owns ~/Library/Application Support/OpenMarketKit.
 
-Startup has a 60 second deadline. On malformed readiness, timeout or Quit,
+Before enabling the workspace, the launcher checks GET /health on that
+address. It requires HTTP 200 and the JSON object {"status":"ok"}. The
+ephemeral check rejects redirects and uses no cookies, stored credentials
+or cache. The same 60 second startup deadline covers both checks.
+
+On malformed readiness, failed health check, timeout or Quit,
 the launcher closes the child's stdin. The child must stop safely on EOF,
 including when the launcher crashes. The launcher waits for exit and shows a
 longer wait message after 30 seconds. It never starts a replacement while
@@ -75,7 +80,9 @@ the old worker is still stopping. A wedged worker can delay exit indefinitely.
 
 Worker checks launch temporary child processes that exercise split messages,
 invalid endpoints, timeout, unexpected exit, retries, repeated start and EOF.
-They do not start the real server or open a browser.
+A developer-only fixture uses the Command Line Tools Python to listen on a
+temporary loopback port and simulate healthy and failing HTTP responses.
+These checks do not start the real server or open a browser.
 
 ### Installed checks for integration
 

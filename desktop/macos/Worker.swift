@@ -12,6 +12,15 @@ func workspaceAddress(_ line: Data) -> URL? {
     return URL(string: "http://127.0.0.1:\(port)")
 }
 
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 @MainActor
 final class Worker {
     enum State: Equatable {
@@ -28,6 +37,7 @@ final class Worker {
     private var child: Process?
     private var control: FileHandle?
     private var failure = false
+    private var health: URLSession?
 
     init(binary: URL, startTimeout: TimeInterval = 60, stopNotice: TimeInterval = 30) {
         self.binary = binary
@@ -68,7 +78,7 @@ final class Worker {
             DispatchQueue.main.async {
                 guard let self, self.child === process, self.state == .starting else { return }
                 if let url, process.isRunning {
-                    self.state = .ready(url)
+                    self.checkHealth(url, process)
                 } else {
                     self.stop(failed: true)
                 }
@@ -80,8 +90,40 @@ final class Worker {
         }
     }
 
+    // Keep the original startup timer running until this same child answers.
+    private func checkHealth(_ url: URL, _ process: Process) {
+        let config = URLSessionConfiguration.ephemeral
+        config.connectionProxyDictionary = [:]
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        config.urlCache = nil
+        config.timeoutIntervalForResource = startTimeout
+        let session = URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
+        health = session
+        session.dataTask(with: url.appendingPathComponent("health")) { [weak self] data, response, error in
+            let payload = data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }
+            let healthy = error == nil && (response as? HTTPURLResponse)?.statusCode == 200
+                && payload == ["status": "ok"]
+            DispatchQueue.main.async {
+                guard let self, self.child === process, self.state == .starting else { return }
+                self.cancelHealth()
+                if healthy && process.isRunning {
+                    self.state = .ready(url)
+                } else {
+                    self.stop(failed: true)
+                }
+            }
+        }.resume()
+    }
+
+    private func cancelHealth() {
+        health?.invalidateAndCancel()
+        health = nil
+    }
+
     func stop(failed: Bool = false) {
         guard let process = child, let control else { return }
+        cancelHealth()
         failure = failed
         self.control = nil
         state = .stopping
@@ -96,6 +138,7 @@ final class Worker {
 
     private func exited(_ finished: Process) {
         guard child === finished else { return }
+        cancelHealth()
         let clean = control == nil && !failure && finished.terminationStatus == 0
         child = nil
         control = nil

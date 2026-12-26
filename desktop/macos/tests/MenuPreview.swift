@@ -6,6 +6,7 @@ final class MenuPreview: NSObject, NSApplicationDelegate, WorkspaceActions {
     lazy var controls = WorkspaceMenu(actions: self, version: "Preview")
     var events: [String] = []
     var testing = false
+    var stopping = false
 
     static func main() {
         let app = NSApplication.shared
@@ -21,13 +22,18 @@ final class MenuPreview: NSObject, NSApplicationDelegate, WorkspaceActions {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         controls.install()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.controls.update(.ready) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.finishStarting() }
+    }
+
+    func finishStarting() {
+        if !stopping { controls.update(.ready) }
     }
 
     func openWorkspace() { record("Open Workspace") }
     func showDataFolder() { record("Show Data Folder") }
     func retry() { controls.update(.starting) }
     func quit() {
+        stopping = true
         events.append("Quit")
         controls.update(.stopping)
         if !testing {
@@ -61,6 +67,7 @@ final class MenuPreview: NSObject, NSApplicationDelegate, WorkspaceActions {
             menu.performActionForItem(at: index)
         }
         precondition(events == ["Open Workspace", "Show Data Folder", "Quit"])
+        finishStarting() // Late simulated callback after Quit
         precondition(menu.items.allSatisfy { !$0.isEnabled || $0.isSeparatorItem })
         let retry = menu.indexOfItem(withTitle: "Retry Startup")
         precondition(menu.item(at: retry)?.isHidden == true)
