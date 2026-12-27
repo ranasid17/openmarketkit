@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="OpenMarketKit">
+  <path fill="#134972" d="M5 10H31V36H5ZM5 40H31V66H5ZM5 70H31V96H5ZM65 40H91V66H65ZM65 70H91V96H65Z"/>
+  <g transform="translate(35 10)">
+    <path fill="#134972" d="M0 0H26V26H0Z"/>
+    <path fill="#81AECF" d="M0 0H26V5L13 18L0 5Z"/>
+  </g>
+  <g transform="translate(35 40)">
+    <path fill="#81AECF" d="M0 0H26V26H0Z"/>
+    <path fill="#134972" d="M0 0H26V5L13 18L0 5Z"/>
+  </g>
+  <path fill="#81AECF" d="M35 70H61V96H35Z"/>
+  <rect x="70" y="4" width="25" height="25" fill="#F47B32" transform="rotate(19 82.5 16.5)"/>
+</svg>
