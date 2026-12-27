@@ -35,8 +35,8 @@ For integration, place it in Contents/Resources and name it in CFBundleIconFile.
 Run `sh desktop/macos/tests/menu.sh` from the repository root in a logged-in
 Mac session. This checks AppKit menu items, enabled states, shortcuts and
 action dispatch without touching a library. For an interactive preview run
-`sh desktop/macos/tests/menu.sh --preview` and look for the open ring at the
-top of the screen. Verify the mark in light and dark appearance and navigate
+`sh desktop/macos/tests/menu.sh --preview` and find the grid with the tilted
+square in the menu bar. Verify the mark in light and dark appearance and navigate
 the menu with the keyboard. The status and actions also have text labels for
 VoiceOver. Standard system menu styling preserves contrast and focus.
 
