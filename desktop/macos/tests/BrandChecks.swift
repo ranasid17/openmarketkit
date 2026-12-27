@@ -13,6 +13,8 @@ enum BrandChecks {
         }
         let navy = [0x13, 0x49, 0x72]
         let sky = [0x81, 0xae, 0xcf]
+        // Inside the clockwise tile, outside an upright or counterclockwise tile.
+        check(339, 106, [0xf4, 0x7b, 0x32])
         check(359, 149, [0xf4, 0x7b, 0x32])
         check(249, 148, sky)
         check(249, 198, navy)
