@@ -37,10 +37,41 @@ TRANSITIONS = {
     'completed': set(),
 }
 CHECKPOINT_VERSION = 1
+JOB_SCHEMA = """
+CREATE TABLE IF NOT EXISTS jobs (
+    id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL,
+    descriptor BLOB NOT NULL, state TEXT NOT NULL,
+    instrument BLOB, attempts INTEGER NOT NULL DEFAULT 0,
+    pages INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0,
+    retry_until REAL, publishing INTEGER NOT NULL DEFAULT 0,
+    error TEXT, dataset TEXT, coverage TEXT
+);
+CREATE TABLE IF NOT EXISTS batches (
+    job TEXT PRIMARY KEY REFERENCES jobs(id), first_job TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS batch_group ON batches(first_job);
+CREATE TABLE IF NOT EXISTS pages (
+    job TEXT NOT NULL REFERENCES jobs(id), idx INTEGER NOT NULL,
+    checkpoint BLOB NOT NULL, PRIMARY KEY(job, idx)
+);
+"""
 
 
 class JobError(ValueError):
     """A public, fixed job error code."""
+
+
+def _validate_schema(db):
+    # Compare the actual v1 definitions, including constraints and indexes,
+    # against a disposable copy. Never repair a partial library on startup.
+    def definitions(connection):
+        return {(kind, name, ' '.join(sql.split())) for kind, name, sql in connection.execute(
+            "SELECT type, name, sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'")}
+
+    with closing(sqlite3.connect(':memory:')) as reference:
+        reference.executescript(JOB_SCHEMA)
+        if db.execute('PRAGMA user_version').fetchone()[0] or definitions(db) != definitions(reference):
+            raise JobError('INVALID_JOB_STORE')
 
 
 class _Stopped(Exception):
@@ -75,7 +106,7 @@ class JobWorker:
     """Own a workspace until close. Credentials are passed only to its thread."""
 
     def __init__(self, workspace, *, adapter=None, policy=None, max_attempts=80,
-                 deadline_seconds=300, publisher=None, share_dispatch=True):
+                 deadline_seconds=300, publisher=None, share_dispatch=True, require_existing=False):
         if type(max_attempts) is not int or not 1 <= max_attempts <= 5000:
             raise ValueError('Invalid request budget.')
         if (type(deadline_seconds) not in (int, float) or not math.isfinite(deadline_seconds)
@@ -97,7 +128,10 @@ class JobWorker:
         self.stop = threading.Event()
         self.thread = None
         self.closing = False
-        self.owner = os.open(base / 'worker.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        flags = os.O_RDWR | os.O_NOFOLLOW
+        if not require_existing:
+            flags |= os.O_CREAT
+        self.owner = os.open(base / 'worker.lock', flags, 0o600)
         try:
             fcntl.flock(self.owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -106,33 +140,20 @@ class JobWorker:
         try:
             if self.database.is_symlink():
                 raise JobError('INVALID_JOB_STORE')
-            with self._db() as db, db:
-                db.executescript("""
-                    CREATE TABLE IF NOT EXISTS jobs (
-                        id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL,
-                        descriptor BLOB NOT NULL, state TEXT NOT NULL,
-                        instrument BLOB, attempts INTEGER NOT NULL DEFAULT 0,
-                        pages INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0,
-                        retry_until REAL, publishing INTEGER NOT NULL DEFAULT 0,
-                        error TEXT, dataset TEXT, coverage TEXT
-                    );
-                    CREATE TABLE IF NOT EXISTS batches (
-                        job TEXT PRIMARY KEY REFERENCES jobs(id), first_job TEXT NOT NULL
-                    );
-                    CREATE INDEX IF NOT EXISTS batch_group ON batches(first_job);
-                    CREATE TABLE IF NOT EXISTS pages (
-                        job TEXT NOT NULL REFERENCES jobs(id), idx INTEGER NOT NULL,
-                        checkpoint BLOB NOT NULL, PRIMARY KEY(job, idx)
-                    );
-                """)
+            with self._db(require_existing=require_existing) as db, db:
+                if require_existing:
+                    _validate_schema(db)
+                else:
+                    db.executescript(JOB_SCHEMA)
                 for row in db.execute("SELECT id,state FROM jobs WHERE state IN (?,?,?,?)", ACTIVE):
                     self._transition(db, row['id'], 'interrupted')
         except BaseException:
             os.close(self.owner)
             raise
 
-    def _db(self):
-        db = sqlite3.connect(self.database, timeout=5)
+    def _db(self, *, require_existing=False):
+        path = self.database.as_uri() + '?mode=rw' if require_existing else self.database
+        db = sqlite3.connect(path, uri=require_existing, timeout=5)
         db.row_factory = sqlite3.Row
         return closing(db)
 
