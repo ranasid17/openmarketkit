@@ -51,7 +51,7 @@ final class Launcher: NSObject, NSApplicationDelegate, WorkspaceActions {
                                  """
                                  OpenMarketKit uses your browser. Choose Import → Try synthetic example to explore offline.
 
-                                 Closing the tab leaves downloads running. Use the open ring in the menu bar to return or quit.
+                                 Closing the tab leaves downloads running. Use the OpenMarketKit grid in the menu bar to return or quit.
                                  """, ["Open Workspace", "Later"])
                 UserDefaults.standard.set(true, forKey: "didWelcome")
                 if choice != .alertFirstButtonReturn { return }
