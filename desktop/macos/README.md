@@ -1,9 +1,15 @@
 # Mac launcher design
 
-The open ring and three market bars form one mark. Keep its gap on the right.
-The Finder tile uses the workspace blues (#134972 to #2480c6) with a pale
-#81aecf bar. The menu bar uses the single-color template so macOS controls
-contrast against the current wallpaper, appearance and selection.
+The OpenMarketKit mark is a square grid with a tilted orange tile (#F47B32).
+Use the [light-background SVG](../../docs/brand/openmarketkit-light.svg) on white
+and the [dark-background SVG](../../docs/brand/openmarketkit-dark.svg) on navy.
+The two center shapes swap navy (#134972) and sky (#81AECF). On dark surfaces,
+replace navy with #F6FBFF and keep the other colors unchanged.
+
+Finder uses the light mark on a white tile. The menu bar uses a monochrome
+template with an open center so macOS controls contrast against the wallpaper
+and selection. Keep the 100-unit coordinates in Brand.swift aligned with both
+SVGs. The square in the upper right rotates 19 degrees clockwise.
 
 Use standard Mac fonts, labels, separators, buttons and keyboard shortcuts.
 Keep the service state and action names in words even when an icon or tint is

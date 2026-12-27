@@ -17,3 +17,7 @@ for size in 16 32 128 256 512; do
   done
 done
 echo 'Verified all ten Mac icon representations.'
+here=$(dirname "$0")/..
+xcrun swiftc "$here/Brand.swift" "$here/tests/BrandChecks.swift" -o "$tmp/brand-checks"
+"$tmp/brand-checks" "$tmp/Preview.iconset/icon_512x512.png"
+echo 'Verified Finder colors and the menu bar silhouette.'

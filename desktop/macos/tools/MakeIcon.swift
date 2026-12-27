@@ -20,20 +20,12 @@ enum MakeIcon {
                 context.saveGState()
                 context.setShadow(offset: CGSize(width: 0, height: -2), blur: CGFloat(side) * 0.035,
                                   color: Brand.ink.withAlphaComponent(0.28).cgColor)
-                context.setFillColor(Brand.ink.cgColor)
+                context.setFillColor(NSColor.white.cgColor)
                 context.addPath(tile)
                 context.fillPath()
                 context.restoreGState()
-                context.addPath(tile)
-                context.clip()
-                let wash = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                                      colors: [Brand.ink.cgColor, Brand.blue.cgColor] as CFArray,
-                                      locations: nil)!
-                context.drawLinearGradient(wash, start: CGPoint(x: 80, y: 9),
-                                           end: CGPoint(x: 20, y: 91),
-                                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
                 // Slightly enlarge the glyph at small sizes to keep the counters clear.
-                let inset: CGFloat = points <= 32 ? 14 : 18
+                let inset: CGFloat = points <= 32 ? 16 : 19
                 context.translateBy(x: inset, y: inset)
                 context.scaleBy(x: 1 - inset / 50, y: 1 - inset / 50)
                 Brand.drawMark(context, template: false)
