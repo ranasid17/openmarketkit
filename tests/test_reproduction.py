@@ -233,6 +233,18 @@ class ReproductionTests(unittest.TestCase):
         raw=next((self.store.root/'raw').rglob('*.json.gz'));raw.write_bytes(b'forged')
         with self.assertRaises(StorageError):reproduce(self.config,self.dataset)
 
+    def test_indented_dependency_mismatch_stops_export(self):
+        project=self.root/'source'
+        project.mkdir()
+        for name in ('pyproject.toml','README.md','LICENSE','requirements.txt'):
+            shutil.copyfile(self.project/name,project/name)
+        shutil.copytree(self.project/'src',project/'src')
+        lock=project/'requirements.txt'
+        lock.write_text(lock.read_text().replace('pyarrow==','  pyarrow==0.'))
+        with self.assertRaisesRegex(StorageError,'runtime does not match'):
+            export_bundle(self.config,self.dataset,self.root/'bad-lock',source_root=project)
+        self.assertFalse((self.root/'bad-lock').exists())
+
     def test_bundle_resealed_traversal_and_wrong_dependency_lock_are_rejected(self):
         self.export();root=self.root/'bundle';manifest=json.loads((root/'manifest.json').read_bytes())
         manifest.pop('manifest_hash');manifest['build_inputs']['file_hashes']['../escape']='f'*64
