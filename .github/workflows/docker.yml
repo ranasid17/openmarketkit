@@ -16,7 +16,7 @@ jobs:
           python-version: '3.15'
       - name: Bootstrap locked native environment
         run: |
-          python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+          python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
           PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
       - name: Verify arm64 container delivery without provider access
         run: python scripts/docker_verify.py --architecture arm64
@@ -31,7 +31,7 @@ jobs:
           python-version: '3.15'
       - name: Bootstrap locked native environment
         run: |
-          python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+          python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
           PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
       - name: Verify amd64 container delivery without provider access
         run: python scripts/docker_verify.py --architecture amd64

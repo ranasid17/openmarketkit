@@ -14,7 +14,8 @@ from .run import load,reproduce,safe_path,tree,source_files,environment
 from .logical import VERSION
 
 CONFIG = b'schema_version=1\n[data]\nsymbols=["XOM","XLE"]\ncurrency="USD"\n[storage]\ndata_root="data"\nreports_root="reports"\n'
-PROJECT_FILES = ('requirements.lock','pyproject.toml','README.md','LICENSE')
+PROJECT_FILES = ('pyproject.toml','README.md','LICENSE')
+BUNDLE_LOCK = 'source/requirements.lock'  # Stable v1 archive path.
 
 
 @cache
@@ -29,7 +30,7 @@ def allowed(name):
     return bool(re.fullmatch(r'data/raw/[0-9a-f]{32}/(?:acquisition\.json|manifest\.json|fetch--[0-9a-f]{32}/(?:manifest\.json|page-[0-9]{6}\.json\.gz))',name)
         or re.fullmatch(r'data/normalizations/[0-9a-f]{64}/(?:manifest\.json|coverage\.json|selection\.json|[a-z_]+\.parquet)',name)
         or re.fullmatch(r'reports/[0-9a-f]{64}/[0-9a-f]{64}/(?:manifest\.json|quality\.json|issues\.csv|coverage\.csv)',name)
-        or name in {'config.toml',*('source/'+n for n in PROJECT_FILES)}
+        or name in {'config.toml',BUNDLE_LOCK,*('source/'+n for n in PROJECT_FILES)}
         or (name.startswith('source/src/drift_data/') and name.removeprefix('source/src/drift_data/') in source_names()))
 
 
@@ -52,7 +53,7 @@ def verify(root):
     exported={n.removeprefix('source/src/drift_data/'):expected[n] for n in expected if n.startswith('source/src/drift_data/')}
     if exported!={n:digest(v) for n,v in active.items()} or inputs['source_tree_hash']!=environment()['source_tree_hash']:
         raise StorageError('Install the matching replay source before replaying.')
-    if inputs['lock_hash']!=expected.get('source/requirements.lock'):
+    if inputs['lock_hash']!=expected.get(BUNDLE_LOCK):
         raise StorageError('Replay lock binding mismatch.')
     return value
 
@@ -86,7 +87,8 @@ def export_bundle(config,identifier,output,*,audit_id=None,source_root='.'):
         content['source/src/drift_data/'+name]=value
     for name in PROJECT_FILES:
         path=safe_path(project/name);content['source/'+name]=path.read_bytes()
-    locked = re.findall(r'^([\w.-]+)==([^\s\\]+)',content['source/requirements.lock'].decode(),re.MULTILINE)
+    content[BUNDLE_LOCK]=safe_path(project/'requirements.txt').read_bytes()
+    locked = re.findall(r'^[ \t]*([\w.-]+)==([^\s\\]+)',content[BUNDLE_LOCK].decode(),re.MULTILINE)
     try:
         matches = bool(locked) and all(version(name) == pinned for name,pinned in locked)
     except PackageNotFoundError:
@@ -94,7 +96,7 @@ def export_bundle(config,identifier,output,*,audit_id=None,source_root='.'):
     if not matches:raise StorageError('Export runtime does not match dependency lock.')
     inputs={'version':VERSION,'dataset_id':identifier,'audit_id':audit_id,
             'dataset_manifest_hash':manifest['manifest_hash'],'source_tree_hash':environment()['source_tree_hash'],
-            'lock_hash':digest(content['source/requirements.lock']),
+            'lock_hash':digest(content[BUNDLE_LOCK]),
             'file_hashes':{n:digest(v) for n,v in sorted(content.items())}}
     envelope=_seal({'version':1,'kind':'local_replay_bundle','bundle_id':digest(canonical(inputs)),'build_inputs':inputs})
     output.parent.mkdir(parents=True,exist_ok=True,mode=0o700)

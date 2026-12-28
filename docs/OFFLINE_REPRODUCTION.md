@@ -123,13 +123,18 @@ success. A completed renamed record is verified/reused on retry.
 
 `export` requires an explicit matching source checkout (default current folder).
 Its installed source must match that checkout and installed package versions must
-match requirements.lock. The private directory includes only the selected D7
+match requirements.txt. The private directory includes only the selected D7
 artifact, selected published raw pages/manifests, optional selected D8 audit,
 relative config, frozen package source, pyproject, README, license and the hashed
 dependency lock. Embedded plans/states supply source selection and calendar;
 separate mutable jobs, unrelated datasets, the user's SQLite database, secrets,
 Git configuration and application keys are not copied. No upload or redistribution
 is performed. Keep exports under ignored local reports or another private path.
+
+The v1 bundle stores the exact bytes of `requirements.txt` at the historical
+`source/requirements.lock` path. Its hash is bound to the manifest. Keep older
+bundles unchanged and replay them with their matching frozen source. Changing
+the installed package source changes its fingerprint, even with identical pins.
 
 The packaged replay_bundle schema seals an input-only bundle identity and exact
 file hashes. Replay rejects unknown/extra/missing files, traversal, symlinks and

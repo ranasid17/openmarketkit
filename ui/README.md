@@ -5,7 +5,7 @@ Set up Python 3.15.2 and install the foundation dependencies and the separate we
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
 python -m pip install --only-binary=:all: --require-hashes -r ui/requirements-ui.lock
 python -m pip install --no-deps --no-build-isolation .
 mkdir -p "$HOME/drift-workspace"

@@ -12,14 +12,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = ROOT / "scripts/mac_probe.py"
-LOCKS = ("requirements.lock", "ui/requirements-ui.lock", "scripts/requirements-macos.lock")
+LOCKS = ("requirements.txt", "ui/requirements-ui.lock", "scripts/requirements-macos.lock")
 BINARY = "omk-worker"
 
 
 def inventory():
     pins = {}
     for lock in LOCKS:
-        for name, pin in re.findall(r"^([\w.-]+)==([^\s\\]+)", (ROOT / lock).read_text(), re.M):
+        for name, pin in re.findall(r"^[ \t]*([\w.-]+)==([^\s\\]+)", (ROOT / lock).read_text(), re.M):
             if importlib.metadata.version(name) != pin:
                 raise ValueError(f"Unexpected version of {name} in build environment")
             pins[name] = pin

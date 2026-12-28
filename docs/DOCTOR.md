@@ -14,7 +14,7 @@ resolution, not statistical modeling. Both arm64 macOS and Linux are tested by
 the normal native/CI paths; other platforms remain unverified.
 
 ```sh
-python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
 PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
 python scripts/check_offline.py
 drift-data doctor --help

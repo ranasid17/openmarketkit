@@ -75,7 +75,7 @@ def main(argv=None):
     exporting.add_argument('--dataset', required=True)
     exporting.add_argument('--audit')
     exporting.add_argument('--output', required=True)
-    exporting.add_argument('--source-root', default='.', help='Matching source checkout containing requirements.lock and pyproject.toml.')
+    exporting.add_argument('--source-root', default='.', help='Matching source checkout containing requirements.txt and pyproject.toml.')
     replaying = commands.add_parser('replay', help='Verify a bundle and rebuild in a new local directory, offline.')
     replaying.add_argument('--bundle', required=True)
     replaying.add_argument('--output', required=True)

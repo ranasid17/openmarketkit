@@ -133,7 +133,7 @@ repository root:
 ```sh
 conda create -n drift -c conda-forge python=3.15.2 pip
 conda activate drift
-python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
 PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
 drift-data --help
 drift-data validate-config --config configs/data_v1.toml
@@ -153,12 +153,12 @@ offline. The [D1 transport library](docs/PROVIDER_TRANSPORT.md) requires an
 explicit online opt-in. [Doctor](docs/DOCTOR.md) performs bounded live feasibility
 probes through durable raw storage. CLI errors use exit 2 for invalid contracts/config.
 
-The lock includes runtime and build dependencies, pinned with hashes covering
-release wheels for supported platforms. Refresh it deliberately by resolving
-the pinned top-level requirements with `pip install --dry-run --ignore-installed
---report resolution.json setuptools==80.9.0 wheel==0.45.1 jsonschema==4.25.1 exchange-calendars==4.13.3`,
-reviewing transitive versions, and recording the release wheel SHA-256 values
-from PyPI. CI uses the checked-in lock rather than resolving afresh. Platform
+`requirements.txt` pins runtime, build and transitive dependencies with wheel
+hashes for supported platforms. To refresh it, resolve the direct and build pins
+from `pyproject.toml` with `pip install --dry-run --ignore-installed --only-binary=:all:
+--report resolution.json` followed by those pins. Review transitive versions,
+record release wheel SHA-256 hashes from PyPI and run the
+[dependency checks](docs/GITHUB_CONTROLS.md). Platform
 verification is recorded in the [historical status log](https://github.com/ranasid17/openmarketkit/blob/060a99dce2455607cb09374a4274617a3b60ce22/docs/STATUS.md).
 
 Human owner: @ranasid17. A Codex agent claims one ready ticket and records its

@@ -106,7 +106,7 @@ retry and subscription bounds still apply to any separately authorized run.
 Dockerfile pins the official Python 3.15.2 slim-bookworm multi-platform index by
 SHA256. docker/base.json records that index and its arm64/amd64 manifest digests.
 The C++ runtime is explicitly pinned to Debian libstdc++6 12.2.0-14+deb12u1;
-requirements.lock is installed with binary-only and hash requirements. Package
+requirements.txt is installed with binary-only and hash requirements. Package
 installation has index access disabled. There are no credential build arguments
 or build secrets. Tests/source scaffolding are confined to a separate verification
 target; production contains the installed package and default config.

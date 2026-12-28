@@ -71,7 +71,7 @@ cat > "$spike/wheels/server.lock" <<'LOCK'
 waitress==3.0.2 --hash=sha256:c56d67fd6e87c2ee598b76abdd4e96cfad1f24cacdea5078d382b1f9d7b5ed2e
 LOCK
 "$py" -m pip download --only-binary=:all: --require-hashes -r "$spike/wheels/server.lock" -d "$spike/wheels"
-"$py" -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+"$py" -m pip install --only-binary=:all: --require-hashes -r requirements.txt
 PIP_NO_INDEX=1 "$py" -m pip install --no-deps --no-build-isolation .
 "$py" scripts/check_dependency_inventory.py --installed
 "$py" -m pip install --no-index --find-links "$spike/wheels" --require-hashes -r "$spike/wheels/server.lock"

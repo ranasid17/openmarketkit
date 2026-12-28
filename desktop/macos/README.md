@@ -13,7 +13,7 @@ work=$(mktemp -d)
 uv python install 3.15.2 --install-dir "$work/python" --no-bin
 "$work/python/cpython-3.15.2-macos-aarch64-none/bin/python3.15" -m venv "$work/build"
 py="$work/build/bin/python"
-"$py" -m pip install --only-binary=:all: --require-hashes -r requirements.lock -r ui/requirements-ui.lock -r scripts/requirements-macos.lock
+"$py" -m pip install --only-binary=:all: --require-hashes -r requirements.txt -r ui/requirements-ui.lock -r scripts/requirements-macos.lock
 "$py" -m pip check
 out="$work/Mac build"
 "$py" scripts/package_mac.py "$out"

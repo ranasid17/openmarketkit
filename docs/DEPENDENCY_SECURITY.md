@@ -2,9 +2,9 @@
 
 ## Installation contract
 
-Build tools in pyproject.toml must match requirements.lock. requirements.txt must
-remain an exact byte mirror of the lock. Offline CI checks both invariants before
-installing anything, then checks every installed locked package's actual version
+`requirements.txt` pins runtime, build and transitive dependencies with SHA-256
+wheel hashes. Offline CI checks these entries and their agreement with the direct
+and build pins in `pyproject.toml` before installation. It then checks each installed version
 and runs pip check before running the installed-package tests. Tests include the
 previously missed metadata-only upgrade and old installed-build-tool cases.
 
