@@ -6,7 +6,8 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 environment = dict(os.environ)
-environment.pop("POLYGON_API_KEY", None)
+for key in ("POLYGON_API_KEY", "MASSIVE_API_KEY"):
+    environment.pop(key, None)
 environment["PYTHONPATH"] = str(root / "tests/offline_guard")
 result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
                         cwd=root, env=environment)
