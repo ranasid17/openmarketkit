@@ -63,3 +63,30 @@ plist, directories, executable mode and arm64 architecture before running the
 probe. It stages only the app, license and explanatory text in the disk image,
 then runs `hdiutil verify` before moving the completed folder into place.
 Do not use partial output from a failed build. Rebuild in a fresh directory.
+
+## Verify a local build
+
+Keep the output outside the checkout. The builder requires a clean Git tree
+before and after packaging. It seals the full commit inside the app, checks
+the ad-hoc signature recursively and mounts its own DMG read-only to compare
+the contents against staging. It detaches the volume before returning.
+Save the printed revision and receipt SHA-256 separately from the build.
+
+To repeat verification, set `revision` and `receipt_sha` to those saved values
+and keep the complete output directory together.
+
+```sh
+"$py" scripts/package_mac_probe.py "$work/Mac packaging test" --verify "$revision" "$receipt_sha"
+```
+
+This rechecks the receipt, the DMG hash and internal checksum, and the app's
+layout, sealed revision, architecture and signature. It checks the staged
+volume's names, contents, executable flags and link destinations. It neither
+mounts the image nor runs the supplied executable. The dependency list records
+the build environment's pinned packages, including build tools.
+
+Use only trusted local builds. The hashes detect changes relative to the
+original receipt. Anyone can create an ad-hoc signature or a new receipt.
+Neither establishes publisher identity. There is no notarization, and Gatekeeper
+may block a downloaded copy. Leave system protections enabled. The output is
+unsuitable for public distribution or external beta onboarding.
