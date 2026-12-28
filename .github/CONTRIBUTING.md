@@ -37,7 +37,7 @@ It does not load a repository `.env` automatically. See the
 Use Python 3.15 in a clean virtual environment. From the repository root run these commands with that interpreter. Dependency installation uses the network.
 
 ```sh
-python -m pip install --only-binary=:all: --require-hashes -r requirements.lock -r ui/requirements-ui.lock
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt -r ui/requirements-ui.lock
 python -m pip install --no-index --no-deps --no-build-isolation .
 python scripts/check_offline.py
 python -m unittest discover -s ui/tests

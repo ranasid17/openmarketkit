@@ -7,8 +7,8 @@ updates:
     open-pull-requests-limit: 3
     assignees: [ranasid17]
     labels: ["phase:data-foundation", "type:implementation"]
-  # Security PRs only for Python. The mirrored manifest/lock must be reviewed
-  # together; CI deliberately rejects updates that leave either one stale.
+  # Security PRs only for Python. Review requirements.txt wheel hashes and
+  # keep direct and build pins aligned with pyproject.toml.
   - package-ecosystem: pip
     directory: /
     schedule:

@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = ROOT / "scripts/mac_probe.py"
-LOCKS = ("requirements.lock", "ui/requirements-ui.lock", "scripts/requirements-macos.lock")
+LOCKS = ("requirements.txt", "ui/requirements-ui.lock", "scripts/requirements-macos.lock")
 BINARY = "omk-worker"
 
 

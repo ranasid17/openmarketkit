@@ -15,10 +15,10 @@ CodeQL default setup scans Python and Actions. Dependabot alerts and security
 updates are enabled. Weekly version-update PRs are limited to GitHub Actions;
 Python is security-update-only to avoid unsolicited calendar/runtime upgrades.
 
-`requirements.lock` remains the authoritative installation input, with exact
-versions and release hashes. `requirements.txt` is an exact mirror for GitHub's
-supported dependency graph/Dependabot discovery. Both include transitive and build
-dependencies. Offline CI rejects any byte difference before installation.
+`requirements.txt` is the single core Python lock for installation, GitHub
+dependency discovery and submission. It includes exact runtime, transitive and build versions
+and SHA-256 wheel hashes. Offline CI checks the pins against `pyproject.toml` and
+validates the hash format before pip verifies the downloaded wheels.
 
 When reviewing a Python security-update PR, deliberately resolve the patched
 version and all affected dependencies, regenerate/verify the lock's wheel hashes
@@ -26,8 +26,11 @@ for supported platforms, synchronize pyproject.toml direct/build pins where
 applicable, then run:
 
 ```sh
-python scripts/check_dependency_inventory.py --write
-python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+python scripts/check_dependency_inventory.py
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
+python scripts/check_dependency_inventory.py --installed
+python -m pip check
 python scripts/check_offline.py
 ```
 

@@ -8,7 +8,7 @@ saved; success does not certify dataset readiness.
 ```sh
 conda activate drift
 cd /Users/sidrana/Projects/drift
-python -m pip install --only-binary=:all: --require-hashes -r requirements.lock
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
 PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
 drift-data normalize --config configs/data_v1.toml \
   --acquisition b7169d1d91a64ad49d7738c908bbbd8c \

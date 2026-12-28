@@ -12,9 +12,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 \
 
 FROM base AS build
 WORKDIR /build
-COPY requirements.lock requirements.txt pyproject.toml README.md LICENSE ./
+COPY requirements.txt pyproject.toml README.md LICENSE ./
 RUN python -m venv /opt/venv \
-    && /opt/venv/bin/python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.lock
+    && /opt/venv/bin/python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.txt
 COPY src/drift_data ./src/drift_data
 COPY scripts/check_dependency_inventory.py ./scripts/check_dependency_inventory.py
 RUN PIP_NO_INDEX=1 python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
@@ -36,7 +36,7 @@ CMD ["--help"]
 # Test-only target; these source/fixture files do not enter the production image.
 FROM runtime AS verification
 COPY --from=build /build/src /verify/src
-COPY --from=build /build/requirements.lock /build/pyproject.toml /build/README.md /build/LICENSE /verify/
+COPY --from=build /build/requirements.txt /build/pyproject.toml /build/README.md /build/LICENSE /verify/
 COPY tests /verify/tests
 WORKDIR /verify
 ENV PYTHONPATH=/verify/tests/offline_guard:/verify/tests

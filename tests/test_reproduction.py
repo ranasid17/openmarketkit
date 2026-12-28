@@ -102,8 +102,42 @@ class ReproductionTests(unittest.TestCase):
         self.assertEqual(code,0);self.assertEqual(native['reproduction_id'],replayed['reproduction_id'])
         self.assertFalse((config.data_root/'acquisitions').exists())
         self.assertFalse((config.data_root/'normalizations'/self.parent).exists())
-        self.assertTrue((self.root/'bundle/source/requirements.lock').is_file())
+        lock=(self.project/'requirements.txt').read_bytes()
+        self.assertEqual((self.root/'bundle/source/requirements.lock').read_bytes(),lock)
+        self.assertFalse((self.root/'bundle/source/requirements.txt').exists())
+        inputs=verify(self.root/'bundle')['build_inputs']
+        self.assertEqual(inputs['lock_hash'],digest(lock))
         self.assertFalse(any(p.suffix=='.pem' or p.name.startswith('.env') or p.name=='catalog.sqlite3' for p in (self.root/'bundle').rglob('*')))
+
+    def test_v1_bundle_keeps_lock_binding_and_requires_matching_source(self):
+        self.export()
+        root=self.root/'bundle'
+        path=root/'manifest.json'
+        manifest=json.loads(path.read_bytes())
+        inputs=manifest['build_inputs']
+        def reseal():
+            manifest.pop('manifest_hash',None)
+            manifest['bundle_id']=digest(canonical(inputs))
+            path.write_bytes(canonical(_seal(manifest)))
+
+        # Simulate the previous lock's install comment without changing any pins.
+        lock=root/'source/requirements.lock'
+        original=b'# Install with -r requirements.lock\n'+lock.read_bytes()
+        lock.write_bytes(original)
+        inputs['file_hashes']['source/requirements.lock']=digest(original)
+        reseal()
+        with self.assertRaisesRegex(StorageError,'lock binding mismatch'):
+            verify(root)
+        inputs['lock_hash']=digest(original)
+        reseal()
+        self.assertEqual(verify(root)['build_inputs']['lock_hash'],digest(original))
+
+        source='source/src/drift_data/cli.py'
+        (root/source).write_bytes((root/source).read_bytes()+b'\n# different revision\n')
+        inputs['file_hashes'][source]=digest((root/source).read_bytes())
+        reseal()
+        with self.assertRaisesRegex(StorageError,'matching replay source'):
+            verify(root)
 
     def test_bundle_extra_missing_tampered_files_and_source_mismatch_fail_closed(self):
         self.export();root=self.root/'bundle';path=root/'config.toml';value=path.read_bytes()
