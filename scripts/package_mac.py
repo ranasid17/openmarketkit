@@ -15,7 +15,7 @@ else:
 
 MAC = runtime.ROOT / "desktop/macos"
 NAME = "OpenMarketKit"
-VERSION = "0.2.0-rc.3"
+VERSION = "0.2.0-rc.4"
 APP = NAME + ".app"
 ICON = NAME + ".icns"
 IMAGE = f"{NAME}-{VERSION}-arm64.dmg"
@@ -30,7 +30,7 @@ METADATA = {
     "CFBundleIconFile": ICON,
     "CFBundlePackageType": "APPL",
     "CFBundleShortVersionString": VERSION.split("-")[0],
-    "CFBundleVersion": "3",
+    "CFBundleVersion": "4",
     "OpenMarketKitVersion": VERSION,
     "LSUIElement": True,
 }

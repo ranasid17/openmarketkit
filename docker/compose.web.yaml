@@ -2,7 +2,7 @@ name: drift-web
 services:
   web:
     build:
-      context: .
+      context: ..
       target: web
     command: ["--port", "${DRIFT_WEB_PORT:-8765}"]
     ports:

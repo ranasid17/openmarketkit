@@ -98,6 +98,19 @@ def verify(architecture):
                 except VerificationError:
                     raise VerificationError('Excluded path entered build context: '+str(path.relative_to(filtered))) from None
         assert not (filtered/'qusa').exists() and not (filtered/'.git').exists()
+        print('Check web and demo build roots and separate download volumes', flush=True)
+        web_files = ['docker', 'compose', '-f', str(context/'docker/compose.web.yaml')]
+        for demo in (False, True):
+            files = web_files + (['-f', str(context/'docker/compose.web.fixture.yaml')] if demo else [])
+            model = json.loads(run(files + ['config', '--format', 'json'], cwd=context,
+                                   extra_env={'DRIFT_WEB_PORT': '8765'}))
+            name = 'drift-web-demo' if demo else 'drift-web'
+            service = model['services']['web']
+            assert model['name'] == name and model['volumes']['downloads']['name'] == name + '_downloads'
+            assert Path(service['build']['context']).resolve() == context.resolve()
+            assert service['build']['target'] == 'web' and service['ports'][0]['host_ip'] == '127.0.0.1'
+            assert service['command'] == ['--port', '8765'] + (['--fixture', '--fixture-slow'] if demo else [])
+            assert any(v['source'] == 'downloads' and v['target'] == '/workspace' for v in service['volumes'])
         web_image = image + '-web'
         print('Build production, web and verification images',flush=True)
         for target,tag in (('production',image),('verification',test_image),('web',web_image)):
@@ -166,7 +179,7 @@ print(json.dumps({'non_root':True,'network_disabled':True,'readonly_inputs':True
         assert (workspace/'reports/persist.json').read_text()=='persistent'
         print('Verify explicit online profile credential mount without provider requests',flush=True)
         credential=temp/'provider.env';credential.write_bytes(b'POLYGON_API_KEY='+needles[0]+b'\n');credential.chmod(0o600)
-        online=base+['-f',str(context/'compose.online.yaml'),'-f',str(override),'--profile','online']
+        online=base+['-f',str(context/'docker/compose.online.yaml'),'-f',str(override),'--profile','online']
         online_env={'DRIFT_CREDENTIALS_FILE':str(credential)}
         online_model=json.loads(run(online+['config','--format','json'],extra_env=online_env))['services']['online']
         assert online_model['network_mode']=='bridge' and online_model['read_only']

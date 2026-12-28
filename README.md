@@ -8,7 +8,7 @@ Download daily market data from Massive, inspect coverage and charts, and export
 
 ## Apple Silicon Mac app · Internal testing
 
-The planned `OpenMarketKit-0.2.0-rc.3-arm64.dmg` has **no public download**.
+The planned `OpenMarketKit-0.2.0-rc.4-arm64.dmg` has **no public download**.
 The app bundles its runtime and opens a local browser workspace from the menu bar.
 The offline example needs no Docker, Python installation, developer tools or provider key.
 The internal build uses an ad-hoc signature and has no notarization. If macOS or device
@@ -20,7 +20,7 @@ and [volunteer testing](https://github.com/ranasid17/openmarketkit/issues/168) r
 
 ## Try the offline example from source
 
-Build the current checkout with `docker compose -f compose.web.yaml up --build --wait`.
+Build the current checkout with `docker compose -f docker/compose.web.yaml up --build --wait`.
 The initial build requires network access. Open http://127.0.0.1:8765, choose **Import**
 and select **Try synthetic example**. No provider key is required.
 
@@ -56,9 +56,11 @@ New UI downloads carry no pilot acceptance. See the
 Start Docker Desktop in Linux container mode. From the repository root, use
 a terminal with Docker Compose available. The first build needs internet
 access for the pinned Python image and dependencies. Docker supplies Python.
+The web and demo Compose files now live in `docker/`. Keep the project names
+below to reopen existing volumes. Launchers in archived ZIPs are unchanged.
 
 ```sh
-docker compose -p drift-web -f compose.web.yaml up --build --wait
+docker compose -p drift-web -f docker/compose.web.yaml up --build --wait
 ```
 
 Wait for **Healthy**, then open [OpenMarketKit](http://127.0.0.1:8765). Use that exact
@@ -71,7 +73,7 @@ to the host. Paths shown under `/workspace` are inside Docker.
 Stop the service from the same directory.
 
 ```sh
-docker compose -p drift-web -f compose.web.yaml down
+docker compose -p drift-web -f docker/compose.web.yaml down
 ```
 
 Run the first command again to reopen the same library. Compose keeps jobs
@@ -90,7 +92,7 @@ Stop the regular service first. The demo uses a separate project and volume.
 Use the same two files for every demo command.
 
 ```sh
-docker compose -p drift-web-demo -f compose.web.yaml -f compose.web.fixture.yaml up --build --wait
+docker compose -p drift-web-demo -f docker/compose.web.yaml -f docker/compose.web.fixture.yaml up --build --wait
 ```
 
 Open or refresh [OpenMarketKit](http://127.0.0.1:8765). Check for **Offline fixture**,
@@ -99,7 +101,7 @@ To interrupt the six-second second page, run the following as soon as
 one page arrives.
 
 ```sh
-docker compose -p drift-web-demo -f compose.web.yaml -f compose.web.fixture.yaml down
+docker compose -p drift-web-demo -f docker/compose.web.yaml -f docker/compose.web.fixture.yaml down
 ```
 
 Start the demo again, reload, reconnect and resume. Expect 20 synthetic
@@ -115,7 +117,7 @@ demo shutdown command above when finished.
   `-p` option. Use the original
   project and Docker context. Compose creates a new empty volume if the
   original is absent. No host folder needs to be created.
-- **Unhealthy startup** — check `docker compose -p drift-web -f compose.web.yaml logs web`
+- **Unhealthy startup** — check `docker compose -p drift-web -f docker/compose.web.yaml logs web`
   for port or workspace errors. For the demo, use `-p drift-web-demo` and both files.
 
 | Host | Web verification |

@@ -62,7 +62,7 @@ def package(root, version, output, system, label, arch, revision=None):
         archive = Path(directory) / 'drift-web.tar'
         docker(root, 'image', 'save', '--platform', platform, '-o', str(archive.resolve()), image)
         compose = subprocess.check_output(
-            ['docker', 'compose', '-p', 'drift-web', '-f', 'compose.web.yaml', 'config', '--format', 'json'],
+            ['docker', 'compose', '-p', 'drift-web', '-f', 'docker/compose.web.yaml', 'config', '--format', 'json'],
             cwd=root, env=dict(os.environ, DRIFT_WEB_PORT='8765'))
         config = json.loads(compose)
         # Let Compose scope resources to the project, including isolated acceptance runs.
