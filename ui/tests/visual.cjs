@@ -1,4 +1,5 @@
 // Run with Chrome, playwright-core and axe-core. Only synthetic data enters the capture directory.
+require('./offline_env.cjs');
 const {chromium} = require('playwright-core');
 const axe = require('axe-core');
 const {spawn} = require('node:child_process');
@@ -7,10 +8,6 @@ const {mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync} = require('n
 const {join} = require('node:path');
 const {tmpdir} = require('node:os');
 const assert = require('node:assert/strict');
-
-// Keep inherited provider keys out of both the browser and the test server.
-delete process.env.MASSIVE_API_KEY;
-delete process.env.POLYGON_API_KEY;
 
 const output = process.env.SCREENSHOTS || mkdtempSync(join(tmpdir(),'omk-visual-'));
 mkdirSync(output,{recursive:true});

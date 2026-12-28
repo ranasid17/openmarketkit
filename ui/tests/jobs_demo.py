@@ -14,6 +14,7 @@ from drift_data.provider.transport import Policy
 from ui.download_store import publish_download, read_download
 from ui.jobs import JobError, JobWorker
 from ui.provider_adapter import DailyRequest
+from ui.tests.offline_env import child_environment
 from ui.tests.test_provider_adapter import FakeAdapter, aggregates, reference, response
 
 CANARY = 'u06-fixture-credential-canary'
@@ -72,7 +73,7 @@ def run_child(root, after_catalog=False):
 def crash(root, *, after_catalog=False):
     process = subprocess.run([sys.executable, '-m', 'ui.tests.jobs_demo', '--workspace', str(root),
                               '--child', 'catalog' if after_catalog else 'page'],
-                             check=False, timeout=20, capture_output=True)
+                             check=False, timeout=20, capture_output=True, env=child_environment())
     if CANARY.encode() in process.stdout + process.stderr:
         raise RuntimeError('Synthetic credential appeared in child output.')
     return process.returncode

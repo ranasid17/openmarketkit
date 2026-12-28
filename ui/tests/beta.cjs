@@ -1,4 +1,5 @@
 // Maintainer worksheet. Use synthetic inputs only, with no network or provider.
+require('./offline_env.cjs');
 const assert = require('node:assert/strict');
 const {join, resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');

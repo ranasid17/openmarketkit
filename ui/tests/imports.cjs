@@ -1,3 +1,4 @@
+require('./offline_env.cjs');
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
@@ -5,10 +6,6 @@ const {mkdtempSync, readFileSync, existsSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {join, delimiter} = require('node:path');
 const {chromium} = require('playwright-core');
-
-// Keep inherited provider keys out of both the browser and the test server.
-delete process.env.MASSIVE_API_KEY;
-delete process.env.POLYGON_API_KEY;
 
 async function run() {
   const workspace = mkdtempSync(join(tmpdir(), 'omk-import-'));

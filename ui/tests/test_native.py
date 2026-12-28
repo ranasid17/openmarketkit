@@ -8,6 +8,8 @@ import sys
 import tempfile
 import unittest
 
+from ui.tests.offline_env import child_environment
+
 
 class NativeProcess:
     def setUp(self):
@@ -19,7 +21,7 @@ class NativeProcess:
     def start(self):
         tests = Path(__file__).resolve().parent
         spy = self.home / 'network-spy'
-        env = dict(os.environ, HOME=str(self.home), DRIFT_NETWORK_SPY=str(spy),
+        env = dict(child_environment(), HOME=str(self.home), DRIFT_NETWORK_SPY=str(spy),
                    PYTHONPATH=str(tests) + os.pathsep + os.environ.get('PYTHONPATH', ''))
         child = subprocess.Popen([sys.executable, '-m', 'ui.native'], stdin=subprocess.PIPE,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
