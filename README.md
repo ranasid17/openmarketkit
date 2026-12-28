@@ -6,6 +6,18 @@ Formerly Drift · Local market data for quantitative research · Apache-2.0
 
 Download daily market data from Massive, inspect coverage and charts, and export results from a local browser workspace. Use up to 20 stock or ETF tickers per request, or review options for a single underlying ticker.
 
+## Apple Silicon Mac app · Internal testing
+
+The planned `OpenMarketKit-0.2.0-rc.3-arm64.dmg` has **no public download**.
+The app bundles its runtime and opens a local browser workspace from the menu bar.
+The offline example needs no Docker, Python installation, developer tools or provider key.
+The internal build uses an ad-hoc signature and has no notarization. If macOS or device
+policy blocks it, stop and leave protections in place.
+
+See [Mac setup, the offline task and rollback](docs/MAC_START.md).
+[Installed-app acceptance](https://github.com/ranasid17/openmarketkit/issues/167)
+and [volunteer testing](https://github.com/ranasid17/openmarketkit/issues/168) remain pending.
+
 ## Try the offline example from source
 
 Build the current checkout with `docker compose -f compose.web.yaml up --build --wait`.
@@ -21,9 +33,9 @@ To try local files, download the templates from Import or choose a Drift options
 Review source lines before saving. Originals and rejected rows stay in the local library.
 See [CSV conventions and limits](docs/OPTIONS.md).
 
-## Desktop preview (Drift beta.4)
+## Archived Docker preview (Drift beta.4)
 
-The current source includes a new identity and guided options form. The archived preview uses Drift launchers. Stop any previous service before switching versions. Both use the same local library. See [migration and backup](docs/OMK_BASELINE.md).
+The current source includes a new identity and guided options form. The archived preview uses Drift launchers. Stop any previous service before switching versions. The Docker preview and Docker source build share a volume. The Mac app keeps a separate library. Read [backup and optional migration](docs/MAC_RUNTIME.md#optional-migration-from-a-stopped-drift-preview) before its first launch.
 
 [Windows x64 ZIP](https://github.com/ranasid17/openmarketkit/releases/download/v0.1.0-beta.4/Drift-0.1.0-beta.4-Windows-x64.zip) · [Apple Silicon Mac ZIP](https://github.com/ranasid17/openmarketkit/releases/download/v0.1.0-beta.4/Drift-0.1.0-beta.4-macOS-arm64.zip) · [Release notes and checksums](https://github.com/ranasid17/openmarketkit/releases/tag/v0.1.0-beta.4)
 
