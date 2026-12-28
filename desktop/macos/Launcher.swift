@@ -3,7 +3,8 @@ import AppKit
 @main @MainActor
 final class Launcher: NSObject, NSApplicationDelegate, WorkspaceActions {
     private lazy var controls = WorkspaceMenu(
-        actions: self, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        actions: self, version: Bundle.main.infoDictionary?["OpenMarketKitVersion"] as? String
+            ?? Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
     )
     private let worker = Worker(binary: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/omk-worker"))
     private var quitting = false

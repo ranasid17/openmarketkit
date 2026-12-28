@@ -1,6 +1,5 @@
 """Build an internal .app and disk image for packaging checks only."""
 import argparse
-import json
 import os
 from pathlib import Path
 import plistlib
@@ -72,31 +71,11 @@ def assemble(output, commit):
     runtime.smoke(check_layout(app))
     shutil.copyfile(runtime.ROOT / "LICENSE", volume / "LICENSE")
     (volume / "README.txt").write_text(NOTICE)
-    image = output / IMAGE
-    subprocess.run(["/usr/bin/hdiutil", "create", "-srcfolder", volume, "-volname", NAME,
-                    "-fs", "HFS+", "-format", "UDZO", image], check=True)
-    subprocess.run(["/usr/bin/hdiutil", "verify", image], check=True)
+    receipt.make_image(output, IMAGE, NAME)
 
 
 def package(destination):
-    destination = destination.absolute()
-    if os.path.lexists(destination):
-        raise FileExistsError("Choose a new output directory")
-    commit = receipt.revision(runtime.ROOT)
-    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
-        staged = Path(tmp) / "probe"
-        staged.mkdir(mode=0o700)
-        assemble(staged, commit)
-        record = receipt.record(staged, IMAGE, commit, runtime.inventory())
-        receipt.check_image_copy(staged / IMAGE, record["volume_sha256"], APP)
-        if receipt.revision(runtime.ROOT) != commit:
-            raise ValueError("Checkout changed during packaging")
-        path = staged / receipt.RECEIPT
-        path.write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")
-        digest = receipt.sha256(path)
-        staged.rename(destination)
-    print(f"Revision {commit}\nReceipt SHA-256 {digest}")
-    return destination / IMAGE
+    return receipt.package(destination, runtime.ROOT, APP, IMAGE, assemble, runtime.inventory)
 
 
 def verify(output, commit, digest):
