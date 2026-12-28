@@ -19,6 +19,18 @@ out="$work/Mac build"
 "$py" scripts/package_mac.py "$out"
 ```
 
+If Swift fails resolving `Bundle.main`, check for noncanonical temporary and
+compiler cache paths. A retry with physical paths succeeded on the internal
+build host. The cause is unconfirmed. Reuse the environment above and choose
+a fresh output directory.
+
+```sh
+work=$(cd "$work" && pwd -P)
+mkdir -p "$work/tmp" "$work/cache"
+out="$work/Mac retry"
+TMPDIR="$work/tmp" CLANG_MODULE_CACHE_PATH="$work/cache" "$py" scripts/package_mac.py "$out"
+```
+
 Only provisioning requires internet access. Choose a new output directory
 for each build. The builder checks pinned dependencies, generates the Finder
 icon, compiles the launcher and freezes the real `ui.native` service. It embeds
@@ -46,7 +58,8 @@ Use only trusted local builds. Ad-hoc signatures and hashes do not identify
 a publisher. This internal image has no notarization. Keep system protections
 enabled and record any Gatekeeper warning. Do not distribute it. A successful
 build leaves Finder, browser handoff and clean-host acceptance to the installed
-checks below. For the separate dependency probe see
+checks below. Run the [offline acceptance checks](../../docs/MAC_ACCEPTANCE.md)
+and record the clean-host results separately. For the dependency probe see
 [Mac packaging experiment](../../docs/MAC_PACKAGING.md).
 
 ## Mac launcher design
