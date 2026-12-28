@@ -30,18 +30,27 @@ async function test() {
       await session(i).click();
       if (i!==1) await field('consent').check();
       await field('setup').fill('420');
+      await field('security').selectOption(i===1?'Prompt seen':'No prompt');
+      await field('device').selectOption(i===2?'Restricted':'None reported');
+      await field('tools').selectOption(i===3?'Present':'Absent');
+      await field('launch').selectOption(i===4?'Copied address':'Opened');
       await field('first').fill('62');
       await field('elapsed').fill(i===5?'300':'299');
       await field('outcome').selectOption('Unaided');
       await field('file').selectOption(i<=3?'Imported':'Declined');
       await field('finding').selectOption(i<=2?'Check replaced':'Neither');
       await field('blocker').selectOption('None');
-      await field('followup').selectOption('Declined');
+      await field('followup').selectOption(i<=3?'Used again':i===4?'No reply':'Declined');
       if (i<5) assert.match(await progress(),/In progress/);
     }
     assert.match(await progress(),/All three goals met/);
     assert.deepEqual(await page.locator('tbody td[id]').allTextContents(),['4','3','2']);
     assert(await page.isEnabled('#print'));
+    assert.match(await page.innerText('#security'),/Prompt seen 1 · No prompt 4/);
+    assert.match(await page.innerText('#device'),/None reported 4 · Restricted 1/);
+    assert.match(await page.innerText('#tools'),/Absent 4 · Present 1/);
+    assert.match(await page.innerText('#launch'),/Opened 4 · Copied address 1/);
+    assert.match(await page.innerText('#followup'),/Used again 3 · No reply 1 · Declined 1/);
     assert.match(await page.innerText('#timings'),/Setup seconds 420 .*First finding seconds 62/);
     await page.keyboard.press('Tab');
     for (const width of [1440,1024,390,320]) {
@@ -68,8 +77,34 @@ async function test() {
     await field('first').fill('90');
     await field('outcome').selectOption('Help needed');
     assert.match(await progress(),/Review missed goals/);
-    await field('outcome').selectOption('Setup blocked');
+    await field('outcome').selectOption('Unaided');
+    await field('setup').fill('10');
+    await field('launch').selectOption('Startup failed');
     assert.deepEqual(await page.locator('tbody td[id]').allTextContents(),['3','2','1']);
+    assert.match(await page.innerText('#attempts'),/2 attempted · 0 blocked/);
+    assert.match(await page.innerText('#timings'),/Setup seconds 420 \(n=4\) · First finding seconds 62 \(n=4\)/);
+    assert.match(await page.innerText('#blocker'),/Setup 1/);
+    assert.match(await page.innerText('#launch'),/Startup failed 1/);
+    await field('launch').selectOption('Browser failed');
+    assert.match(await page.innerText('#launch'),/Browser failed 1/);
+    for (const [key,reason] of [['security','Blocked'],['device','Blocked'],['tools','Install requested']]) {
+      await field('launch').selectOption('After retry');
+      assert.match(await progress(),/4 of 5/);
+      for (const name of ['elapsed','file','finding','blocker']) {
+        assert.equal(await field(name).inputValue(),'');
+      }
+      await field(key).selectOption(reason);
+      assert(await field('launch').isDisabled());
+      assert.equal(await field('launch').inputValue(),'Not reached');
+      assert(await field('elapsed').isDisabled());
+      assert(await field('file').isDisabled());
+      assert.match(await progress(),/5 of 5/);
+      assert((await page.innerText('#'+key)).includes(reason+' 1'));
+      await field(key).selectOption('Unknown');
+      assert(await field('launch').isEnabled());
+      assert.equal(await field('launch').inputValue(),'');
+    }
+    await field('security').selectOption('Blocked');
     await field('consent').uncheck();
     assert.match(await progress(),/4 of 5/);
     assert(await page.isDisabled('#print'));
@@ -77,7 +112,12 @@ async function test() {
     assert(await page.locator('#results').isHidden());
     await page.emulateMedia({media:'screen'});
     await field('consent').check();
-    assert.equal(await field('setup').inputValue(),'');
+    for (const key of ['setup','security','device','tools','launch','file','followup']) {
+      assert.equal(await field(key).inputValue(),'');
+    }
+    assert(await field('launch').isEnabled());
+    assert(await field('elapsed').isEnabled());
+    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
     await page.reload();
     assert.match(await progress(),/0 of 5/);
     assert.deepEqual(errors,[]);
