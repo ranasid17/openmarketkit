@@ -43,7 +43,7 @@ It does not open a browser or use a provider key.
 The builder verifies the disk image, mounts it read-only, checks it against
 staging and detaches it. Save the printed revision and receipt SHA-256
 separately. Keep the whole output directory together, including
-`volume/OpenMarketKit.app`, `OpenMarketKit-0.2.0-rc.3-arm64.dmg` and
+`volume/OpenMarketKit.app`, `OpenMarketKit-0.2.0-rc.4-arm64.dmg` and
 `mac-receipt.json`. The receipt includes the image SHA-256, a digest of
 the staged tree and the pinned build dependencies.
 

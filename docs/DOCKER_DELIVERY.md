@@ -13,12 +13,15 @@ no Docker runtime on the owner's Mac at implementation start and did not install
 one. D12 subsequently exercised local macOS arm64 Docker and full saved-market-data
 parity successfully; see [D12 ACCEPTANCE REVIEW](https://github.com/ranasid17/openmarketkit/blob/060a99dce2455607cb09374a4274617a3b60ce22/docs/D12_ACCEPTANCE_REVIEW.md) for actual image/tool identities.
 
-Use the existing Conda environment and prepare a private host-owned workspace:
+The root `compose.yaml` is the offline CLI. Pass it first when adding the
+online profile so relative paths still resolve from the repository root.
+For the browser workspace, use the [web and demo commands](../README.md#run-the-download-ui-with-docker).
+The packaged Drift ZIPs keep their own `compose.yaml` and launchers.
+
+Start in the repository root with the [development environment](../.github/CONTRIBUTING.md#development)
+active and prepare a private host-owned workspace.
 
 ```sh
-cd /Users/sidrana/Projects/drift
-conda activate drift
-PIP_NO_INDEX=1 python -m pip install --no-deps --no-build-isolation .
 python scripts/docker_prepare.py
 
 docker compose --env-file configs/docker-work/.env build offline
@@ -77,7 +80,7 @@ readiness blockers must remain the same.
 ## Explicit online mode
 
 The default file has no credential definition, secret mount or online service.
-Only load compose.online.yaml for separately authorized provider work. Supply an
+Only load docker/compose.online.yaml for separately authorized provider work. Supply an
 explicit existing credential file outside the repository containing
 `POLYGON_API_KEY=...`; it is mounted read-only at runtime under the mapped UID.
 No key goes into an image, build argument or command argument. Compose profile
@@ -86,7 +89,7 @@ selection alone does not grant provider access: CLI `--online` is also required.
 ```sh
 DRIFT_CREDENTIALS_FILE=/absolute/private/provider.env \
   docker compose --env-file configs/docker-work/.env \
-  -f compose.yaml -f compose.online.yaml --profile online run --rm online \
+  -f compose.yaml -f docker/compose.online.yaml --profile online run --rm online \
   doctor --config /work/config.toml --online \
   --credentials-file /run/secrets/provider_credentials \
   --max-attempts 5 --deadline-seconds 120

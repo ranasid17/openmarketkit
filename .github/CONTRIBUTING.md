@@ -11,7 +11,7 @@ To exercise the download form with simulated provider responses, start a separat
 demo workspace from the repository root with Docker Desktop running. First build requires network access. Stop any other service on port 8765.
 
 ```sh
-docker compose -p omk-example -f compose.web.yaml -f compose.web.fixture.yaml up --build --wait
+docker compose -p omk-example -f docker/compose.web.yaml -f docker/compose.web.fixture.yaml up --build --wait
 ```
 
 1. Open http://127.0.0.1:8765/ and confirm **Offline fixture** before entering `demo-connect`.
@@ -20,7 +20,7 @@ docker compose -p omk-example -f compose.web.yaml -f compose.web.fixture.yaml up
 4. Export the options ZIP and restart to check offline reopening. This fixture differs from the [comparison example](../docs/OMK_BASELINE.md).
 
 ```sh
-docker compose -p omk-example -f compose.web.yaml -f compose.web.fixture.yaml down
+docker compose -p omk-example -f docker/compose.web.yaml -f docker/compose.web.fixture.yaml down
 ```
 
 ## Credentials

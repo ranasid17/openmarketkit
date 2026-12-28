@@ -1,7 +1,7 @@
 # OpenMarketKit on Apple Silicon
 
 **Internal test plan.** There is no public DMG or open volunteer session.
-These steps describe the planned `OpenMarketKit-0.2.0-rc.3-arm64.dmg`.
+These steps describe the planned `OpenMarketKit-0.2.0-rc.4-arm64.dmg`.
 The old Drift ZIP starts a separate Docker workspace.
 
 ## Before you open the disk image
@@ -21,7 +21,7 @@ SHA-256 against the value supplied separately. If you already use Terminal,
 run this from the directory containing the image.
 
 ```sh
-shasum -a 256 OpenMarketKit-0.2.0-rc.3-arm64.dmg
+shasum -a 256 OpenMarketKit-0.2.0-rc.4-arm64.dmg
 ```
 
 A match checks the file against that reference. The ad-hoc signature cannot

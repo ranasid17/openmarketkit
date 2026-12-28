@@ -65,13 +65,13 @@ The following source-based checks accompany the [original acceptance receipt](ht
 Start or recreate the live service with
 
 ```sh
-docker compose -p drift-u12-review -f compose.web.yaml up --build --wait
+docker compose -p drift-u12-review -f docker/compose.web.yaml up --build --wait
 ```
 
 Stop it while keeping the volume with
 
 ```sh
-docker compose -p drift-u12-review -f compose.web.yaml down
+docker compose -p drift-u12-review -f docker/compose.web.yaml down
 ```
 
 ## Step 8 · failure and recovery checks · about two minutes
@@ -79,7 +79,7 @@ docker compose -p drift-u12-review -f compose.web.yaml down
 Use a separate synthetic workspace. Start it with
 
 ```sh
-docker compose -p drift-u12-fixture -f compose.web.yaml -f compose.web.fixture.yaml up --build --wait
+docker compose -p drift-u12-fixture -f docker/compose.web.yaml -f docker/compose.web.fixture.yaml up --build --wait
 ```
 
 Refresh the page and verify **Offline fixture** before continuing.
@@ -94,7 +94,7 @@ Refresh the page and verify **Offline fixture** before continuing.
 Stop the fixture during the interruption and again after the review with
 
 ```sh
-docker compose -p drift-u12-fixture -f compose.web.yaml -f compose.web.fixture.yaml down
+docker compose -p drift-u12-fixture -f docker/compose.web.yaml -f docker/compose.web.fixture.yaml down
 ```
 
 If the second page finishes before shutdown, start another attempt.
