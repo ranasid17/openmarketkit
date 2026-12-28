@@ -47,27 +47,32 @@ output{display:block;font-weight:600;margin:.75rem 0}
 </head>
 <body>
 <main>
-<header><strong>OpenMarketKit</strong><span>Maintainer worksheet · External beta</span></header>
-<h1>Five independent sessions</h1>
-<p>Begin after native acceptance on both platforms. Use the same verified candidate throughout. Keep this worksheet out of sight of participants.</p>
+<header><strong>OpenMarketKit</strong><span>Maintainer worksheet · Apple Silicon</span></header>
+<h1>Five independent Mac sessions</h1>
+<p><strong>Preparation only.</strong> No public DMG or volunteer testing yet. Wait for installed Mac acceptance (#167), the onboarding guide and owner approval before recruiting for #168. Use the same verified build throughout. Keep this sheet private.</p>
 <aside><strong>Private, temporary notes</strong>
-<p>This page sends nothing and stores no results. Clear entries before leaving. Keep a private, anonymous tally between sessions and re-enter it here. Print only the group summary after all five.</p>
-<p>Before launch, use a clean, isolated test machine or Docker engine. Drift and OpenMarketKit share the drift-web_downloads volume. Saved data can reveal existing tickers and dates. Never ask someone to delete their library. Reschedule if a clean environment is unavailable.</p>
+<p>This page sends nothing and stores no results. Clear entries before leaving. Keep a private, anonymous tally between sessions and re-enter it here. After all five sessions, print only the group summary. Turn off browser headers and footers to keep local paths private.</p>
+<p>Use a clean private account on the volunteer’s Apple Silicon Mac. Saved data can reveal tickers and dates. Never ask someone to delete a library. Reschedule if a clean account is unavailable.</p>
 <p>Keep screen sharing off. Take verbal answers only. Never collect names, keys, screenshots, recordings, datasets, logs or file paths.</p></aside>
 <details>
 <summary>Before the session · Consent and task</summary>
-<p>Recruit five independent volunteers. Aim for two options researchers, two Python users with files and one less technical user. Give each the verified download link and the same task.</p>
+<p>Recruit five independent volunteers. Aim for two options researchers, two Python users with files and one less technical user. Give each the same approved DMG, independent checksum and Mac guide. Share only the setup instructions and exercise before the timed task.</p>
 <h2>Ask first</h2>
 <p>“May I listen as you try the offline example and record anonymous timings, outcomes and obstacles? Participation is voluntary. You can skip the private file task, stop or withdraw. I’ll share only group results. I won’t record the session or ask for your files.”</p>
-<h2>Read aloud</h2>
-<p>“Install the candidate. Using the built-in example without a key, explain the missing prices, what changed between versions and what the prices alone can tell you. Close and reopen the workspace offline and check your findings. Tell me when you have your first finding.”</p>
-<p>Time setup until the workspace opens. Start the example clock then. Do not coach. Afterward, ask what they misunderstood, what they would check manually and whether this replaced any steps. Offer a private import of a file they are allowed to use. Accept a verbal outcome only.</p>
+<p>Ask for a fictional description of a recent discrepancy, manual checks and minutes spent. Do not collect actual ticker symbols or file details.</p>
+<h2>Read aloud before setup</h2>
+<p>“Use the Mac guide to verify, install and open the app. Tell me about any security prompts or device restrictions. Stop if blocked or asked to install tools. Leave protections in place.”</p>
+<p>“Once the workspace appears, work offline without a key. In the built-in example, which prices are missing in A and why? What changed in B? What can the prices-only file tell you about coverage? Tell me when you have your first finding. Quit the app, reopen it offline and check your findings.”</p>
+<h2>Keep two clocks</h2>
+<p>Start setup with the DMG in hand, before verification. Stop at the usable browser workspace or a block. Ask about developer tools only if known. Never ask someone to inspect or change their system. Start the five-minute clock when the workspace appears. Include the offline restart. Do not coach.</p>
+<h2>Ask afterward</h2>
+<p>What was confusing? What would you check manually? Offer an optional private import of a permitted daily options CSV or Drift ZIP. Saving keeps originals and rejected rows on their Mac. Ask only whether it saved, whether they found a discrepancy or replaced a check, and how many steps that saved.</p>
 </details>
 <details>
 <summary>Scoring key · Maintainer only</summary>
 <p>Version A has five prices from eight selected contract-days. One successful request returned no bar, one was denied and one was interrupted. B adds the 100 put on January 3 and revises the January 2 call at 95 from $6.10 to $6.15. Prices alone cannot establish expected coverage.</p>
-<p>Count an unaided completion only for a correct explanation and offline reopen without help in under 300 seconds. Record setup separately. For an incomplete session enter seconds spent before stopping. The three-of-five goal counts successful imports only. Track blocked attempts separately. Declining or skipping a file is not an attempt. A useful outcome requires a real discrepancy found or a manual check replaced.</p>
-<p>Ask separately whether a single follow-up in 30 days is welcome. If yes, arrange it privately with the participant and keep contact details outside these notes. Ask about repeat use. Record missing replies separately. Aim for three repeat users. Remove contact details when follow-up ends.</p>
+<p>Count an unaided completion only for a correct explanation and offline reopen without help in under 300 seconds. For an incomplete session enter seconds spent before stopping. A setup block counts as a session with no example or import. Only completed setups contribute to the setup median. The three-of-five goal counts successful imports only. Track blocked attempts separately. Declining or skipping a file is not an attempt. A useful outcome requires a real discrepancy found or a manual check replaced.</p>
+<p>Ask separately whether a single follow-up in 30 days is welcome. If yes, arrange it privately with the participant and keep contact details outside these notes. Ask about repeat use. Record missing replies separately. Aim for three of five using the app again. Remove contact details when follow-up ends.</p>
 <p>Use only anonymized categories in the tracker. File reproducible problems with fictional examples. Escalate any data loss, exposure or misleading comparison immediately and pause testing. Delete private tallies after the follow-up.</p>
 </details>
 <noscript>Enable local JavaScript for the worksheet or use the scoring key on paper.</noscript>
@@ -87,11 +92,15 @@ output{display:block;font-weight:600;margin:.75rem 0}
 <tr><th scope="row">Successful imports</th><td id="files">0</td><td>3 / 5</td></tr>
 <tr><th scope="row">Useful findings</th><td id="useful">0</td><td>2 / 5</td></tr>
 </tbody></table>
+<p id="launch"></p>
+<p id="security"></p>
+<p id="device"></p>
+<p id="tools"></p>
 <p id="attempts"></p>
 <p id="timings"></p>
-<p id="obstacles"></p>
-<p id="follow"></p>
-<p class="note">Report the candidate revision, platform mix and limitations with these counts. Meeting the goals does not authorize release.</p>
+<p id="blocker"></p>
+<p id="followup"></p>
+<p class="note">Report the candidate revision, broad host mix and limitations with group counts only. Meeting the goals does not authorize release.</p>
 <button id="print" disabled>Print group summary</button>
 </section>
 </main>
@@ -99,17 +108,27 @@ output{display:block;font-weight:600;margin:.75rem 0}
 <fieldset>
 <legend></legend>
 <label class="consent"><input type="checkbox" name="consent">Participant agreed to anonymous notes</label>
-<div class="fields" hidden>
+<div class="notes" hidden>
+<fieldset class="fields">
+<legend>Mac setup</legend>
 <label>Setup time (seconds)<input type="number" name="setup" required min="0"></label>
+<label>Gatekeeper<select name="security" required><option value="">Choose…</option><option>No prompt</option><option>Prompt seen</option><option>Blocked</option><option>Unknown</option></select></label>
+<label>Device restrictions<select name="device" required><option value="">Choose…</option><option>None reported</option><option>Restricted</option><option>Blocked</option><option>Unknown</option></select></label>
+<label>Developer tools<select name="tools" required><option value="">Choose…</option><option>Absent</option><option>Present</option><option>Install requested</option><option>Unknown</option></select></label>
+<label>Workspace launch<select name="launch" required><option value="">Choose…</option><option>Opened</option><option>After retry</option><option>Copied address</option><option>Startup failed</option><option>Browser failed</option><option>Not reached</option></select></label>
+</fieldset>
+<fieldset class="fields exercise">
+<legend>Offline example and private import</legend>
 <label>First finding (seconds)<input type="number" name="first" min="0" placeholder="None observed"></label>
 <label>Time on task (seconds)<input type="number" name="elapsed" min="0" required></label>
 <label>Example outcome<select name="outcome" required>
-<option value="">Choose…</option><option>Unaided</option><option>Help needed</option><option>Incomplete</option><option>Setup blocked</option></select></label>
+<option value="">Choose…</option><option>Unaided</option><option>Help needed</option><option>Incomplete</option></select></label>
 <label>Own file<select name="file" required><option value="">Choose…</option><option>Not reached</option><option>Imported</option><option>Blocked</option><option>Declined</option></select></label>
 <label>Useful outcome<select name="finding" required><option value="">Choose…</option><option>Discrepancy</option><option>Check replaced</option><option>Neither</option></select></label>
 <label>Manual steps saved<input type="number" name="steps" min="0" placeholder="Unknown"></label>
 <label>Main obstacle<select name="blocker" required><option value="">Choose…</option><option>None</option><option>Setup</option><option>Navigation</option><option>Misinterpretation</option><option>Import</option><option>Reopen</option><option>Other</option></select></label>
-<label>30-day check<select name="followup" required><option value="">Choose…</option><option>Declined</option><option>Scheduled</option><option>Used again</option><option>Did not return</option><option>No reply</option></select></label>
+</fieldset>
+<label>Voluntary 30-day check<select name="followup" required><option value="">Choose…</option><option>Not asked</option><option>Declined</option><option>Scheduled</option><option>Used again</option><option>Did not return</option><option>No reply</option></select></label>
 </div>
 <output></output>
 </fieldset>
@@ -117,9 +136,13 @@ output{display:block;font-weight:600;margin:.75rem 0}
 <script>
 const byId = id => document.getElementById(id);
 const sessions = [];
+const categories = {
+  launch:'Workspace launch', security:'Gatekeeper', device:'Device restrictions',
+  tools:'Developer tools', blocker:'Main obstacle', followup:'Follow-up'
+};
 function calculate() {
   let count=0, unaided=0, files=0, failedImports=0, useful=0;
-  const obstacles = new Map(), followups = new Map();
+  const counts = Object.fromEntries(Object.keys(categories).map(key=>[key,new Map()]));
   const times = {setup:[], first:[], steps:[]};
   function median(values) {
     if (values.length<3) return 'insufficient responses';
@@ -130,27 +153,32 @@ function calculate() {
   function increment(map, key) { map.set(key,(map.get(key)||0)+1); }
   function summary(map) { return Array.from(map, ([key,n])=>key+' '+n).join(' · '); }
   for (const {fields, el} of sessions) {
-    const {consent, setup, first, elapsed, outcome, file, finding, blocker, followup} = fields;
+    const {consent, security, device, tools, launch, first, elapsed, outcome, file, finding} = fields;
     const result = el.querySelector('output');
-    const section = el.querySelector('.fields');
+    const section = el.querySelector('.notes');
+    const exercise = el.querySelector('.exercise');
     section.hidden = !consent.checked;
     if (!consent.checked) {
+      exercise.disabled=false;
+      launch.disabled=false;
       for (const field of section.querySelectorAll('input,select')) field.value='';
       result.textContent='Awaiting consent';
       continue;
     }
-    const blocked = outcome.value==='Setup blocked';
-    for (const field of [first,elapsed]) {
-      field.disabled=blocked;
-      if (blocked) field.value='';
+    const stopped = security.value==='Blocked' || device.value==='Blocked' || tools.value==='Install requested';
+    if (stopped) launch.value='Not reached';
+    else if (launch.disabled) launch.value='';
+    launch.disabled=stopped;
+    const blocked = ['Startup failed','Browser failed','Not reached'].includes(launch.value);
+    if (exercise.disabled!==blocked) {
+      exercise.disabled=blocked;
+      for (const field of exercise.elements) field.value='';
+      if (blocked) {
+        fields.blocker.value='Setup';
+        file.value='Not reached';
+        finding.value='Neither';
+      }
     }
-    if (blocked) {
-      file.value='Not reached';
-      finding.value='Neither';
-      blocker.value='Setup';
-      fields.steps.value='';
-    }
-    for (const field of [file,finding,blocker,fields.steps]) field.disabled=blocked;
     first.required=outcome.value==='Unaided';
     elapsed.min=String(Math.max(1,Number(first.value)));
     if (!Object.values(fields).every(field=>!field.willValidate || field.validity.valid)) {
@@ -161,23 +189,23 @@ function calculate() {
     count++;
     for (const [key,values] of Object.entries(times)) {
       const input = fields[key];
-      if (!input.disabled && input.value!=='' && !(blocked && key==='setup')) values.push(input.valueAsNumber);
+      if (!blocked && input.value!=='') values.push(input.valueAsNumber);
     }
     if (outcome.value==='Unaided' && Number(elapsed.value)<300) unaided++;
     if (file.value==='Imported') files++;
     if (file.value==='Blocked') failedImports++;
     if (!blocked && finding.value!=='Neither') useful++;
-    increment(obstacles,blocker.value);
-    increment(followups,followup.value);
-    result.textContent='Included in group results';
+    for (const key of Object.keys(categories)) increment(counts[key],fields[key].value);
+    result.textContent=blocked ? 'Setup blocked · Included in group results' : 'Included in group results';
   }
   byId('unaided').textContent=unaided;
   byId('files').textContent=files;
   byId('useful').textContent=useful;
   byId('attempts').textContent=count ?
     'Private imports · '+(files+failedImports)+' attempted · '+failedImports+' blocked' : '';
-  byId('obstacles').textContent=count ? 'Main obstacle · '+summary(obstacles) : '';
-  byId('follow').textContent=count ? 'Follow-up · '+summary(followups) : '';
+  for (const [key,label] of Object.entries(categories)) {
+    byId(key).textContent=count ? label+' · '+summary(counts[key]) : '';
+  }
   byId('progress').textContent=count+' of 5 sessions recorded · '+(count<5 ? 'In progress' :
     unaided>=4 && files>=3 && useful>=2 ? 'All three goals met' : 'Review missed goals');
   byId('print').disabled=count!==5;
