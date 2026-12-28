@@ -82,7 +82,9 @@ readiness blockers must remain the same.
 The default file has no credential definition, secret mount or online service.
 Only load docker/compose.online.yaml for separately authorized provider work. Supply an
 explicit existing credential file outside the repository containing
-`POLYGON_API_KEY=...`; it is mounted read-only at runtime under the mapped UID.
+one `MASSIVE_API_KEY=...` assignment. Replace the old assignment when migrating.
+[Mixed-name files are rejected](PROVIDER_TRANSPORT.md#invocation-and-credentials).
+Compose mounts the file read-only at runtime under the mapped UID.
 No key goes into an image, build argument or command argument. Compose profile
 selection alone does not grant provider access: CLI `--online` is also required.
 
@@ -97,8 +99,8 @@ DRIFT_CREDENTIALS_FILE=/absolute/private/provider.env \
 
 This changes network mode to bridge while retaining non-root/read-only-root and
 persistent mounts. No live provider command is part of D11 verification. The
-online test uses a synthetic credential file and only checks readability and
-read-only mounting, without making a provider request. The CLI's existing rate,
+online test checks that the CLI can resolve a synthetic key from the read-only
+mount without making a provider request. The CLI's existing rate,
 retry and subscription bounds still apply to any separately authorized run.
 
 ## Build and verification contracts

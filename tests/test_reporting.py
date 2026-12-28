@@ -106,13 +106,13 @@ class HtmlReportTests(unittest.TestCase):
         self.assertIn('No valid cash-event trace was available',text)
 
     def test_untrusted_text_is_escaped_and_credentials_paths_are_redacted(self):
-        attack='</pre><img src=x onerror=alert(1)><script>evil()</script> & "quoted" POLYGON_API_KEY=SENTINEL_KEY Bearer SENTINEL_AUTH /Users/alice/.config/drift/github-app/private.pem'
+        attack='</pre><img src=x onerror=alert(1)><script>evil()</script> & "quoted" MASSIVE_API_KEY=SENTINEL_MASSIVE POLYGON_API_KEY=SENTINEL_KEY Bearer SENTINEL_AUTH /Users/alice/.config/drift/github-app/private.pem'
         def change(saved):
             row=next(r for r in saved['issues'] if r['severity']=='warning');row['expected']=attack
             row['issue_id']=finding(row['rule'],row['instrument_id'],row['interval_start'],row['interval_end'],row['entity_key'],row['expected'],row['actual'],row['affected_capabilities'],row['source_refs'],row['severity'])['issue_id']
         malicious=self.modified_audit(change);_,text=self.build(malicious);doc=Document(text)
         self.assertFalse(any(tag in {'img','script'} for tag,_ in doc.tags));self.assertIn('&lt;script&gt;evil()',text)
-        for value in ('SENTINEL_KEY','SENTINEL_AUTH','/Users/alice/','private.pem'):self.assertNotIn(value,text)
+        for value in ('SENTINEL_MASSIVE','SENTINEL_KEY','SENTINEL_AUTH','/Users/alice/','private.pem'):self.assertNotIn(value,text)
         self.assertIn('[REDACTED',text);self.assertIn('"quoted"',''.join(doc.text))
         self.assertEqual(safe({'api_key':'SENTINEL','current_price_key':['ordinary']}),{'api_key':'[REDACTED]','current_price_key':['ordinary']})
 

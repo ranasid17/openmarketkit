@@ -65,8 +65,9 @@ seed date explicitly if required; acquisition does not silently extend bounds.
 
 ## Budgets, credentials and progress
 
-Only `fetch --online` loads the runtime `POLYGON_API_KEY` or an explicit
-`--credentials-file`. No automatic dotenv/QUSA discovery, host switch or key on
+Only `fetch --online` loads the runtime `MASSIVE_API_KEY` or an explicit
+`--credentials-file`. See [credential precedence and migration](PROVIDER_TRANSPORT.md#invocation-and-credentials)
+for the legacy fallback. No automatic dotenv/QUSA discovery, host switch or key on
 the command line. One worker uses five requests/minute, and every HTTP attempt,
 retry and page consumes the invocation budget. A shared persisted dispatch ledger
 and root-wide lock coordinate D2 doctor and D4 fetch, including sequential runs.
@@ -194,9 +195,12 @@ pass. No full-history job starts automatically.
 
 `.github/workflows/online-smoke.yml` is manual `workflow_dispatch` only, restricted
 to trusted `main`, contents-read permissions, serialized runs and environment
-`polygon-smoke`. An administrator must configure its `POLYGON_API_KEY` secret
-and any environment protection before use. No local key is copied to GitHub.
-The secret is provided only to the live step, after installation. No raw artifacts
-are uploaded; logs contain sanitized IDs/counts/statuses. It does not replace the
+`polygon-smoke`. Keep its protections in place. Configure the environment
+secret `MASSIVE_API_KEY` before use. Until configured, the workflow uses the
+deprecated `POLYGON_API_KEY` secret. GitHub supplies an empty string for an
+unset secret, so the workflow selects the first nonempty secret and exposes it
+as `MASSIVE_API_KEY` only in the live step after installation. No local key is
+copied to GitHub. The workflow uploads no raw artifacts and logs only sanitized
+IDs, counts and statuses. It does not replace the
 offline PR suite. Its remote live run remains pending until main/secret setup;
 the same script is executed locally with the existing runtime key for acceptance.

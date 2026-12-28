@@ -172,7 +172,7 @@ class ConnectionTests(unittest.TestCase):
 
     def test_fixture_no_network_and_no_environment_fallback(self):
         with (patch('drift_data.provider.http.HTTPSAdapter.send', side_effect=AssertionError()),
-              patch.dict('os.environ', {'POLYGON_API_KEY': 'demo-connect'})):
+              patch.dict('os.environ', {'MASSIVE_API_KEY': 'demo-connect', 'POLYGON_API_KEY': 'demo-connect'})):
             self.assertEqual(self.connect('')[0], 422)
             self.assertEqual(self.connect()[0], 200)
             self.assertEqual(self.preview()[0], 200)

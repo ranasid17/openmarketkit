@@ -178,7 +178,7 @@ print(json.dumps({'non_root':True,'network_disabled':True,'readonly_inputs':True
         assert (workspace/'data/persist.json').read_text()=='persistent'
         assert (workspace/'reports/persist.json').read_text()=='persistent'
         print('Verify explicit online profile credential mount without provider requests',flush=True)
-        credential=temp/'provider.env';credential.write_bytes(b'POLYGON_API_KEY='+needles[0]+b'\n');credential.chmod(0o600)
+        credential=temp/'provider.env';credential.write_bytes(b'MASSIVE_API_KEY='+needles[0]+b'\n');credential.chmod(0o600)
         online=base+['-f',str(context/'docker/compose.online.yaml'),'-f',str(override),'--profile','online']
         online_env={'DRIFT_CREDENTIALS_FILE':str(credential)}
         online_model=json.loads(run(online+['config','--format','json'],extra_env=online_env))['services']['online']
@@ -186,8 +186,10 @@ print(json.dumps({'non_root':True,'network_disabled':True,'readonly_inputs':True
         assert online_model['secrets'] and not online_model.get('ports')
         credential_probe="""
 import errno,json
+from drift_data.provider.auth import resolve_credential
 path='/run/secrets/provider_credentials'
-with open(path) as stream:assert stream.read().startswith('POLYGON_API_KEY=')
+with open(path) as stream:assert stream.read().startswith('MASSIVE_API_KEY=')
+resolve_credential(environ={},credentials_file=path)
 try:open(path,'a').close()
 except OSError as error:assert error.errno in (errno.EROFS,errno.EACCES)
 else:raise AssertionError('credential mount writable')

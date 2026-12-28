@@ -7,12 +7,29 @@ and existing-subscription history are D2 acceptance after D3 storage exists.
 
 ## Invocation and credentials
 
-`resolve_credential()` reads `POLYGON_API_KEY` at call time. A present environment
-entry wins; an invalid or empty entry fails rather than falling back. Only an
-explicit `credentials_file=Path(...)` is read otherwise: at most 64 KiB, exactly
-one `POLYGON_API_KEY=value` assignment, optional matching quotes, no shell
-expansion. Other entries are ignored. No QUSA path discovery, dotenv auto-load,
-environment mutation, key logging or credential serialization occurs.
+For online CLI commands, use `MASSIVE_API_KEY`. The browser app still requires
+a key entered in the app. Changing the CLI variable leaves the configured
+provider host, endpoint and subscription unchanged.
+
+At call time, `resolve_credential()` uses the first available source.
+
+1. The `MASSIVE_API_KEY` environment variable wins if both names are set.
+2. The deprecated `POLYGON_API_KEY` environment variable still takes precedence
+   over a credentials file, even one using the new name.
+3. If neither variable is present, `doctor` and `fetch` can read a private
+   `--credentials-file` outside the checkout. Use a UTF-8 file of at most 64 KiB
+   with one `MASSIVE_API_KEY=value` assignment. A single legacy assignment also
+   works. Duplicate assignments and files containing both names fail, even if
+   the values match. Matching quotes are optional. Other entries are ignored.
+
+An empty or invalid selected key fails without trying another source. Unset both
+environment variables to use a file. There is no automatic dotenv or QUSA
+discovery, shell expansion, environment mutation, key logging or serialization.
+
+To migrate, rename the variable in your private environment or replace the
+assignment name in your file. Keep the key value private and out of command
+arguments. The legacy name remains supported through at least the next release.
+Any removal requires advance notice in release notes. No removal date is set.
 
 `Transport(credential)` defaults offline; `fetch(url)` fails `online_required`.
 A future online caller must explicitly construct `Transport(credential,

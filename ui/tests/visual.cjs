@@ -8,6 +8,10 @@ const {join} = require('node:path');
 const {tmpdir} = require('node:os');
 const assert = require('node:assert/strict');
 
+// Keep inherited provider keys out of both the browser and the test server.
+delete process.env.MASSIVE_API_KEY;
+delete process.env.POLYGON_API_KEY;
+
 const output = process.env.SCREENSHOTS || mkdtempSync(join(tmpdir(),'omk-visual-'));
 mkdirSync(output,{recursive:true});
 const failures = [];
@@ -31,7 +35,7 @@ async function walkthrough(zoom) {
   page.on('pageerror', e => failures.push(e.message));
   const server = spawn(process.env.PYTHON || 'python',
     ['ui/app.py','--fixture','--workspace-root',join(root,'library'),'--port','0'],
-    {stdio:['ignore','pipe','inherit'],env:{...process.env,POLYGON_API_KEY:''}});
+    {stdio:['ignore','pipe','inherit']});
   const enter = async selector => {
     const control = page.locator(selector);
     await control.waitFor();

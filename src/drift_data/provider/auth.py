@@ -5,6 +5,8 @@ from pathlib import Path
 
 from .errors import FailureCode, ProviderError
 
+_KEY_NAMES = ("MASSIVE_API_KEY", "POLYGON_API_KEY")  # Preferred name, then deprecated alias.
+
 @dataclass(frozen=True, repr=False)
 class Credential:
     _value: str = field(repr=False)
@@ -21,9 +23,11 @@ class Credential:
 
 def resolve_credential(*, environ=None, credentials_file=None):
     environment = os.environ if environ is None else environ
-    if "POLYGON_API_KEY" in environment:
-        return Credential(environment["POLYGON_API_KEY"])
-    values = []
+    for name in _KEY_NAMES:
+        if name in environment:
+            # Presence selects the credential, even if validation then fails.
+            return Credential(environment[name])
+    file_value = None
     failed = False
     if credentials_file is not None:
         try:
@@ -34,13 +38,15 @@ def resolve_credential(*, environ=None, credentials_file=None):
             else:
                 for line in data.decode("utf-8").splitlines():
                     name, separator, value = line.partition("=")
-                    if separator and name.strip() == "POLYGON_API_KEY":
+                    if name.strip() in _KEY_NAMES:
+                        if not separator or file_value is not None:  # Reject duplicate or mixed assignments.
+                            raise ProviderError(FailureCode.CREDENTIAL)
                         value = value.strip()
                         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
                             value = value[1:-1]
-                        values.append(value)
+                        file_value = value
         except (OSError, ValueError, UnicodeError):
             failed = True
-    if failed or len(values) != 1:
+    if failed or file_value is None:
         raise ProviderError(FailureCode.CREDENTIAL)
-    return Credential(values[0])
+    return Credential(file_value)

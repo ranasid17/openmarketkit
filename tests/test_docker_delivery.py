@@ -29,6 +29,7 @@ class DockerWorkspaceTests(unittest.TestCase):
             self.assertEqual(path.stat().st_mode & 0o777,0o600)
             for name in ('data','reports','replay'):
                 self.assertEqual((root/name).stat().st_mode & 0o777,0o700)
+            self.assertNotIn(b'MASSIVE',before)
             self.assertNotIn(b'POLYGON',before)
 
     def test_refuses_root_unrelated_directory_and_immutable_artifact(self):

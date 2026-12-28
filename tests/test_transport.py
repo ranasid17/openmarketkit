@@ -55,29 +55,60 @@ def cash(date="2026-01-02", **fields):
 
 class CredentialTests(unittest.TestCase):
     def test_environment_precedes_explicit_file_without_opening_file(self):
-        key = resolve_credential(environ={"POLYGON_API_KEY":SECRET},credentials_file="/missing/private-file")
-        self.assertEqual(key.header(),"Bearer "+SECRET)
-        self.assertNotIn(SECRET,str(key))
-        self.assertNotIn(SECRET,repr(key))
+        for environment in (
+            {"MASSIVE_API_KEY": SECRET},
+            {"POLYGON_API_KEY": SECRET},
+            {"POLYGON_API_KEY": "other-secret", "MASSIVE_API_KEY": SECRET},
+        ):
+            with self.subTest(names=list(environment)), patch.object(Path, "open", side_effect=AssertionError):
+                key = resolve_credential(environ=environment, credentials_file="/missing/private-file")
+                self.assertEqual(key.header(), "Bearer " + SECRET)
+                self.assertNotIn(SECRET, str(key))
+                self.assertNotIn(SECRET, repr(key))
 
-    def test_explicit_file_key_only_and_no_shell_evaluation(self):
+    def test_invalid_environment_never_falls_back_to_alias_or_file(self):
+        for value in ("", "short", SECRET + "\r\nInjected: x", None):
+            for environment in (
+                {"MASSIVE_API_KEY": value, "POLYGON_API_KEY": SECRET},
+                {"POLYGON_API_KEY": value},
+            ):
+                with self.subTest(names=list(environment)), patch.object(Path, "open", side_effect=AssertionError):
+                    with self.assertRaises(ProviderError) as caught:
+                        resolve_credential(environ=environment, credentials_file="/missing/private-file")
+                    self.assertEqual(caught.exception.code, FailureCode.CREDENTIAL)
+                    self.assertNotIn(SECRET, repr(caught.exception))
+
+    def test_explicit_file_accepts_either_name_without_expansion(self):
         with tempfile.TemporaryDirectory() as directory:
-            filename=Path(directory)/"private.env"
-            filename.write_text('OTHER=ignored\nPOLYGON_API_KEY="'+SECRET+'"\n')
-            self.assertEqual(resolve_credential(environ={},credentials_file=filename).header(),"Bearer "+SECRET)
-            filename.write_text('POLYGON_API_KEY='+SECRET+'\nPOLYGON_API_KEY='+SECRET)
-            with self.assertRaises(ProviderError):
-                resolve_credential(environ={},credentials_file=filename)
+            filename = Path(directory) / "private.env"
+            for name in ("MASSIVE_API_KEY", "POLYGON_API_KEY"):
+                with self.subTest(name=name):
+                    filename.write_text(f'OTHER=ignored\n{name} = "{SECRET}-$HOME"\n')
+                    key = resolve_credential(environ={}, credentials_file=filename)
+                    self.assertEqual(key.header(), "Bearer " + SECRET + "-$HOME")
 
-    def test_invalid_missing_or_header_injection_credentials_fail_safely(self):
-        for value in ["", "short", SECRET+"\r\nInjected: x", None]:
-            with self.subTest(value=value),self.assertRaises(ProviderError) as caught:
-                resolve_credential(environ={"POLYGON_API_KEY":value})
-            self.assertEqual(caught.exception.code,FailureCode.CREDENTIAL)
-            self.assertNotIn(SECRET,str(caught.exception))
+    def test_file_rejects_missing_invalid_duplicate_and_mixed_assignments(self):
+        massive = "MASSIVE_API_KEY=" + SECRET
+        legacy = "POLYGON_API_KEY=" + SECRET
+        with tempfile.TemporaryDirectory() as directory:
+            filename = Path(directory) / "SENTINEL_PRIVATE_PATH"
+            for lines in (
+                ["OTHER=ignored"], ["MASSIVE_API_KEY="], ["POLYGON_API_KEY=short"],
+                [massive, massive], [legacy, legacy], [massive, legacy], [legacy, massive],
+                ["MASSIVE_API_KEY=", legacy], ["MASSIVE_API_KEY", legacy],
+            ):
+                with self.subTest(names=[line.partition("=")[0] for line in lines]):
+                    filename.write_text("\n".join(lines))
+                    with self.assertRaises(ProviderError) as caught:
+                        resolve_credential(environ={}, credentials_file=filename)
+                    self.assertEqual(caught.exception.code, FailureCode.CREDENTIAL)
+                    self.assertNotIn(SECRET, repr(caught.exception))
+                    self.assertNotIn(filename.name, str(caught.exception))
+
+    def test_missing_credential_path_is_redacted(self):
         with self.assertRaises(ProviderError) as caught:
-            resolve_credential(environ={},credentials_file="/missing/SENTINEL_PRIVATE_PATH")
-        self.assertNotIn("SENTINEL_PRIVATE_PATH",str(caught.exception))
+            resolve_credential(environ={}, credentials_file="/missing/SENTINEL_PRIVATE_PATH")
+        self.assertNotIn("SENTINEL_PRIVATE_PATH", str(caught.exception))
 
 class TransportTests(unittest.TestCase):
     def client(self, events, **policy):

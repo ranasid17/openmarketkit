@@ -22,8 +22,9 @@ and pricing access depend on the subscription.
 Provider contract filters are documented in [Massive's contract reference](https://massive.com/docs/rest/options/contracts/all-contracts).
 
 
-Use the installed Drift CLI and the same runtime POLYGON_API_KEY as the
-foundation downloader. Each online command creates a fresh, private snapshot
+For the installed CLI, set `MASSIVE_API_KEY` in the process environment.
+See [credential precedence and migration](PROVIDER_TRANSPORT.md#invocation-and-credentials)
+for the legacy fallback. Each online command creates a fresh, private snapshot
 under the configured data root. The options adapter contacts api.massive.com
 and shares the foundation dispatch ledger and invocation lock. It allows up
 to ten pages with two attempts per page and a five-minute transport deadline.
