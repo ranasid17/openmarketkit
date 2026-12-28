@@ -1,4 +1,55 @@
-# Mac launcher design
+# OpenMarketKit for Apple Silicon
+
+## Build the internal application
+
+Use a clean, committed checkout on an Apple Silicon Mac with Command Line Tools,
+Git and a shared-library CPython 3.15.2. The installed app includes its own
+runtime. Only the build machine needs Python. The commands below use uv to
+provision the interpreter and a fresh environment outside the checkout.
+Run them from the repository root.
+
+```sh
+work=$(mktemp -d)
+uv python install 3.15.2 --install-dir "$work/python" --no-bin
+"$work/python/cpython-3.15.2-macos-aarch64-none/bin/python3.15" -m venv "$work/build"
+py="$work/build/bin/python"
+"$py" -m pip install --only-binary=:all: --require-hashes -r requirements.lock -r ui/requirements-ui.lock -r scripts/requirements-macos.lock
+"$py" -m pip check
+out="$work/Mac build"
+"$py" scripts/package_mac.py "$out"
+```
+
+Only provisioning requires internet access. Choose a new output directory
+for each build. The builder checks pinned dependencies, generates the Finder
+icon, compiles the launcher and freezes the real `ui.native` service. It embeds
+the full Git revision and candidate version in the app, signs the helper and
+app ad hoc, and checks both signatures. A temporary Swift test runs the same
+worker controller as the launcher against the bundled service twice. This
+checks loopback health, EOF shutdown and restart with a disposable home.
+It does not open a browser or use a provider key.
+
+The builder verifies the disk image, mounts it read-only, checks it against
+staging and detaches it. Save the printed revision and receipt SHA-256
+separately. Keep the whole output directory together, including
+`volume/OpenMarketKit.app`, `OpenMarketKit-0.2.0-rc.3-arm64.dmg` and
+`mac-receipt.json`. The receipt includes the image SHA-256, a digest of
+the staged tree and the pinned build dependencies.
+
+Set `revision` and `receipt_sha` to the independently saved values to recheck
+the build without mounting the DMG or running any bundled executable.
+
+```sh
+"$py" scripts/package_mac.py "$out" --verify "$revision" "$receipt_sha"
+```
+
+Use only trusted local builds. Ad-hoc signatures and hashes do not identify
+a publisher. This internal image has no notarization. Keep system protections
+enabled and record any Gatekeeper warning. Do not distribute it. A successful
+build leaves Finder, browser handoff and clean-host acceptance to the installed
+checks below. For the separate dependency probe see
+[Mac packaging experiment](../../docs/MAC_PACKAGING.md).
+
+## Mac launcher design
 
 The OpenMarketKit mark is a square grid with a tilted orange tile (#F47B32).
 Use the [light-background SVG](../../docs/brand/openmarketkit-light.svg) on white
@@ -28,7 +79,7 @@ sh desktop/macos/tests/icon.sh
 The test decodes the generated file and checks the dimensions and alpha
 channel of all ten Finder sizes. Review the 16 and 512 point versions in
 light and dark appearance. Keep the generated file outside the source tree.
-For integration, place it in Contents/Resources and name it in CFBundleIconFile.
+The builder installs it as Contents/Resources/OpenMarketKit.icns.
 
 ## Menu bar preview
 
@@ -58,7 +109,7 @@ profile for integration. The launcher expects an application bundle with a
 stable identifier, short version and these two executables.
 
 - Contents/MacOS/OpenMarketKit is the launcher and CFBundleExecutable.
-- Contents/MacOS/omk-worker is the bundled service built during integration.
+- Contents/MacOS/omk-worker is the frozen native service.
 
 The launcher starts the worker without arguments or a shell. The child writes
 one ASCII line, `READY http://127.0.0.1:<port>` followed by a line feed,

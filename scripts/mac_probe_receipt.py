@@ -1,6 +1,7 @@
-"""Internal Mac probe integrity checks. No Developer ID, credentials or publication."""
+"""Internal Mac artifact integrity checks. No Developer ID, credentials or publication."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -8,6 +9,7 @@ import subprocess
 import tempfile
 
 RECEIPT = "probe-receipt.json"
+KIND = "OpenMarketKit internal Mac probe v1"
 
 
 def revision(root):
@@ -75,9 +77,9 @@ def check_image_copy(image, expected_volume, app_name):
             mount.rmdir()
 
 
-def record(output, image_name, commit, dependencies):
+def record(output, image_name, commit, dependencies, *, kind=KIND):
     return {
-        "kind": "OpenMarketKit internal Mac probe v1",
+        "kind": kind,
         "revision": commit,
         "architecture": "arm64",
         "signature": "adhoc",
@@ -88,10 +90,39 @@ def record(output, image_name, commit, dependencies):
     }
 
 
-def validate(output, image_name, commit, trusted_hash):
-    receipt = output / RECEIPT
+def validate(output, image_name, commit, trusted_hash, *, filename=RECEIPT, kind=KIND):
+    receipt = output / filename
     if not re.fullmatch("[0-9a-f]{40}", commit) or sha256(receipt) != trusted_hash:
         raise ValueError("Check the full commit and independently retained receipt digest")
     data = json.loads(receipt.read_text())
-    if data != record(output, image_name, commit, data["dependencies"]):
-        raise ValueError("Probe revision or artifact mismatch")
+    if data != record(output, image_name, commit, data["dependencies"], kind=kind):
+        raise ValueError("Mac revision or artifact mismatch")
+
+
+def make_image(output, image_name, volume_name):
+    image = output / image_name
+    subprocess.run(["/usr/bin/hdiutil", "create", "-srcfolder", output / "volume", "-volname", volume_name,
+                    "-fs", "HFS+", "-format", "UDZO", image], check=True)
+    subprocess.run(["/usr/bin/hdiutil", "verify", image], check=True)
+
+
+def package(destination, root, app_name, image_name, assemble, inventory, *, filename=RECEIPT, kind=KIND):
+    """Publish a complete, checked directory only after a clean, stable build."""
+    destination = destination.absolute()
+    if os.path.lexists(destination):
+        raise FileExistsError("Choose a new output directory")
+    commit = revision(root)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        staged = Path(tmp) / "build"
+        staged.mkdir(mode=0o700)
+        assemble(staged, commit)
+        data = record(staged, image_name, commit, inventory(), kind=kind)
+        check_image_copy(staged / image_name, data["volume_sha256"], app_name)
+        if revision(root) != commit:
+            raise ValueError("Checkout changed during packaging")
+        path = staged / filename
+        path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n")
+        digest = sha256(path)
+        staged.rename(destination)
+    print(f"Revision {commit}\nReceipt SHA-256 {digest}")
+    return destination / image_name
