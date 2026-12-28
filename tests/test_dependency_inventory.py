@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,22 @@ class DependencyInventoryTests(unittest.TestCase):
             with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, "SHA-256"):
                 self.lock.write_text(original + entry + "\n")
                 inventory.check(self.root)
+
+    def test_comment_cannot_hide_a_transitive_pin_from_submission(self):
+        lock = self.lock.read_text().replace("extra_lib", "  # note \\\nextra_lib")
+        self.lock.write_text(lock)
+        with self.assertRaisesRegex(ValueError, "comment continuation"):
+            inventory.check(self.root)
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        for name in ("check_dependency_inventory.py", "submit_dependency_inventory.py"):
+            shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+        result = subprocess.run([sys.executable, str(scripts / "submit_dependency_inventory.py")],
+                                capture_output=True, text=True,
+                                env={"GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "1", "GITHUB_REPOSITORY": "org/repo"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("comment continuation", result.stderr)
+        self.assertEqual(result.stdout, "")
 
     def test_duplicate_dependency_rejected_after_canonicalization(self):
         self.lock.write_text(self.lock.read_text() + f"Extra.Lib==1.0 {HASH}\n")

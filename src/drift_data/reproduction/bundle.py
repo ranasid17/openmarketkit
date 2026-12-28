@@ -88,7 +88,7 @@ def export_bundle(config,identifier,output,*,audit_id=None,source_root='.'):
     for name in PROJECT_FILES:
         path=safe_path(project/name);content['source/'+name]=path.read_bytes()
     content[BUNDLE_LOCK]=safe_path(project/'requirements.txt').read_bytes()
-    locked = re.findall(r'^([\w.-]+)==([^\s\\]+)',content[BUNDLE_LOCK].decode(),re.MULTILINE)
+    locked = re.findall(r'^[ \t]*([\w.-]+)==([^\s\\]+)',content[BUNDLE_LOCK].decode(),re.MULTILINE)
     try:
         matches = bool(locked) and all(version(name) == pinned for name,pinned in locked)
     except PackageNotFoundError:

@@ -32,7 +32,12 @@ def project_pins(root):
 def check(root, installed=False):
     # Before bootstrap we have only the standard library. Accept the repository's
     # exact-pin format only, so an unsupported line cannot disappear from submission.
-    locked = (root / LOCK).read_text().replace("\\\n", " ")
+    raw = (root / LOCK).read_text()
+    # pip treats full-line comments as separate even when they end in a
+    # backslash. Joining one to the next line would hide a dependency.
+    if any(line.lstrip().startswith("#") and line.endswith("\\") for line in raw.splitlines()):
+        raise ValueError(f"Unexpected comment continuation in {LOCK}")
+    locked = raw.replace("\\\n", " ")
     pins = {}
     for line in locked.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):

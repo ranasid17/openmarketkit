@@ -25,6 +25,13 @@ class MacRuntimeBuildTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexpected version"):
                 runtime.inventory()
 
+    def test_indented_pin_still_checks_the_installed_version(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(runtime, "ROOT", Path(folder)), \
+                patch.object(runtime, "LOCKS", ("requirements.txt",)):
+            (Path(folder) / "requirements.txt").write_text("  pyarrow==0.0.0\n")
+            with self.assertRaisesRegex(ValueError, "Unexpected version of pyarrow"):
+                runtime.inventory()
+
     def test_smoke_rejects_source_drift_and_isolates_the_frozen_process(self):
         with patch.object(runtime.subprocess, "check_output", side_effect=[b'{"source":"a"}', b'{"source":"b"}']) as run:
             with self.assertRaisesRegex(ValueError, "differs from source"):
