@@ -22,7 +22,13 @@
   may finish first. Cancellation is unavailable during final publication.
   Restarted work waits for explicit resume. If verification fails, review
   a fresh request. Changing a form field leaves the old request intact.
-- **Storage.** The local Docker volume contains private source pages and
+- **Mac app.** The Apple Silicon DMG is planned for internal testing only.
+  Clean installation, browser download prompts and recovery still need
+  [acceptance](https://github.com/ranasid17/openmarketkit/issues/167). Gatekeeper
+  or device policy may block this ad-hoc build. Stop if blocked. Use the
+  [Mac guide](MAC_START.md) for launch, shutdown and backup. The per-user
+  library is separate from Docker and can retain imports and rejected rows.
+- **Docker storage.** The local Docker volume contains private source pages and
   results. Keep the same project and volume. Removing the volume loses
   that workspace. Export files separately. Browsing saved results requires
   neither a key nor a provider call.

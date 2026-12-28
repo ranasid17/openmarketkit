@@ -29,14 +29,18 @@ candidate {"bundle": "b23a27cba6df479f8cf6ad621d6fdf8d71c62071a706dc76ee46342d90
 
 ## First investigation and usability protocol
 
-After [native acceptance](DESKTOP_RELEASE.md), open the [maintainer worksheet](BETA.html)
-locally in a browser. Use a clean, isolated test environment and keep screen sharing off.
-Read the consent prompt first. Keep the scoring key
-private. Recruit through the maintainer and report group results on
+Prepare the [Mac onboarding guide](MAC_START.md) and open the
+[maintainer worksheet](BETA.html) locally in a browser. Wait for
+[Apple Silicon acceptance](https://github.com/ranasid17/openmarketkit/issues/167)
+and owner approval of the exact build and instructions before recruitment.
+Use a clean, isolated Mac account and keep screen sharing off.
+Read the consent prompt first. Keep the scoring key private.
+Recruit through the maintainer and report group results on
 [#168](https://github.com/ranasid17/openmarketkit/issues/168) with candidate
 revision, host mix, unresolved blockers and follow-up counts. Recheck the
 worksheet using `node ui/tests/beta.cjs` with the [browser tools](UI_LIMITATIONS.md).
-Synthetic test entries never count as volunteer sessions.
+Synthetic test entries never count as volunteer sessions. Record recipe replay
+separately in #167. Reopening saved data alone does not verify replay.
 
 Use fictional TEST, sessions 2025-01-02 and 2025-01-03, expiry 2025-01-17, strikes 95 and 100, both sides. Use UTF-8 CSV with underlying (text), session and expiration (ISO dates), right (call or put), strike and open/high/low/close (decimal), volume (nonnegative integer). Declare standard 100-share contracts, USD unadjusted daily trades and New York sessions. Supply dated listings and outcomes separately.
 
