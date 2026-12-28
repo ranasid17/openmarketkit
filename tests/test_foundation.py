@@ -144,7 +144,10 @@ class InstalledOfflineTests(unittest.TestCase):
             return subprocess.run([sys.executable,*args],cwd=directory,text=True,capture_output=True)
 
     def test_installed_help_and_config_without_credentials(self):
-        self.assertNotIn("POLYGON_API_KEY",os.environ)
+        # Membership assertions on os.environ can print the entire environment.
+        for key in ("POLYGON_API_KEY", "MASSIVE_API_KEY"):
+            if key in os.environ:
+                self.fail("Run scripts/check_offline.py to clear provider credentials.")
         self.assertEqual(self.call("-m","drift_data","--help").returncode,0)
         result=self.call("-m","drift_data","validate-config","--config",str(ROOT/"configs/data_v1.toml"))
         self.assertEqual(result.returncode,0,result.stderr)
@@ -195,11 +198,10 @@ class InstalledOfflineTests(unittest.TestCase):
         self.assertEqual(actual,provenance["source_sha256"])
         self.assertEqual(actual,provenance["imported_sha256"])
 
-    def test_runtime_artifacts_ignored_and_example_tracked(self):
+    def test_runtime_artifacts_and_environment_files_ignored(self):
         paths=["configs/data/prices.parquet","reports/index.html", ".env.local",
-               "catalog.sqlite-wal","credentials.toml","logs/provider.log"]
+               "catalog.sqlite-wal","credentials.toml","logs/provider.log",
+               ".env","nested/.env.example","configs/docker-work/.env"]
         for candidate in paths:
-            result=subprocess.run(["git","check-ignore",candidate],cwd=ROOT,capture_output=True)
+            result=subprocess.run(["git","check-ignore","--no-index",candidate],cwd=ROOT,capture_output=True)
             self.assertEqual(result.returncode,0,candidate)
-        result=subprocess.run(["git","check-ignore",".env.example"],cwd=ROOT,capture_output=True)
-        self.assertEqual(result.returncode,1)

@@ -2,7 +2,7 @@
 
 Formerly Drift · Local market data for quantitative research · Apache-2.0
 
-[Five-minute walkthrough](CONTRIBUTING.md#try-the-offline-example) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Project history](docs/HISTORY.md) · [MVP roadmap](https://github.com/ranasid17/openmarketkit/issues/170)
+[Five-minute walkthrough](.github/CONTRIBUTING.md#try-the-offline-example) · [Contribute](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md) · [Project history](docs/HISTORY.md) · [MVP roadmap](https://github.com/ranasid17/openmarketkit/issues/170)
 
 Download daily market data from Massive, inspect coverage and charts, and export results from a local browser workspace. Use up to 20 stock or ETF tickers per request, or review options for a single underlying ticker.
 

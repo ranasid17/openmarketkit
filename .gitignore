@@ -224,7 +224,6 @@ __marimo__/
 
 # Drift private runtime artifacts (at any depth)
 .env*
-!.env.example
 **/data/
 **/reports/
 **/logs/
