@@ -73,10 +73,12 @@ screenshots, files or logs. Leave screen sharing off.
 ## Recovery and rollback
 
 - If the workspace is unavailable, close any other copy, check that your
-  data folder is private and writable, then choose **Retry Startup**.
+  data folder is private and writable, then choose **Retry** in the alert
+  or **Retry Startup** from the menu bar grid.
   If it still fails or saved data looks wrong, stop. Keep the folder intact.
   Never remove lock files or start over with an empty library.
-- Use **Show Data Folder** to locate
+- While running, use **Show Data Folder**. If startup fails, use Finder’s
+  **Go → Go to Folder** and enter
   `~/Library/Application Support/OpenMarketKit`. After quitting, back up
   the entire folder, including hidden files and database journals, to a
   private location outside cloud sync. Keep exports private too.
