@@ -1,4 +1,5 @@
 // Run with Chrome, playwright-core and axe-core. Set BASELINE to report just the initial audit.
+require('./offline_env.cjs');
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');

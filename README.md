@@ -142,7 +142,11 @@ python scripts/check_offline.py
 
 Dependency bootstrap above uses the package index. Installation of this project
 and the test suite are offline. No API key is required for offline commands or
-tests. The explicit `doctor --online` command uses the existing subscription. The test harness rejects socket connections and DNS in Python, including
+tests. For `doctor --online`, supply `MASSIVE_API_KEY` in the CLI environment
+or use a private credentials file. See [credential precedence and migration](docs/PROVIDER_TRANSPORT.md#invocation-and-credentials)
+for the deprecated `POLYGON_API_KEY` fallback.
+
+The test harness rejects socket connections and DNS in Python, including
 subprocesses. It is a regression guard, not an OS-level firewall; Docker network
 isolation is tested in D11.
 

@@ -1,3 +1,4 @@
+require('./offline_env.cjs');
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
@@ -18,7 +19,7 @@ async function run() {
   async function launch() {
     server = spawn(process.env.PYTHON || 'python',
       ['ui/app.py','--workspace-root',workspace,'--port','0'],
-      {stdio:['ignore','pipe','inherit'],env:{...process.env, POLYGON_API_KEY:'',
+      {stdio:['ignore','pipe','inherit'],env:{...process.env,
         PYTHONPATH:['ui/tests','src'].join(delimiter),DRIFT_NETWORK_SPY:spy}});
     const [line] = await once(server.stdout,'data');
     const url = line.toString().trim().split(' ').pop();

@@ -11,6 +11,7 @@ from socketserver import ThreadingMixIn
 from wsgiref.simple_server import make_server, WSGIServer
 
 from ui.app import Application
+from ui.tests.offline_env import child_environment
 
 
 class LocalServer(ThreadingMixIn, WSGIServer):
@@ -58,7 +59,7 @@ class ExampleTest(unittest.TestCase):
                 result = subprocess.run([CHROME, '--headless', '--no-first-run', '--disable-background-networking',
                     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--user-data-dir='+profile,
                     '--virtual-time-budget=5000', '--dump-dom', 'http://'+app.authority+'/#import'],
-                    capture_output=True, text=True, check=True, timeout=30)
+                    capture_output=True, text=True, check=True, timeout=30, env=child_environment())
                 return result.stdout
         finally:
             app.close()

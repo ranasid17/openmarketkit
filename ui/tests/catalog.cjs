@@ -1,4 +1,5 @@
 // Exercise the real catalog API with delayed browser responses.
+require('./offline_env.cjs');
 const assert = require('node:assert/strict');
 const {spawn, execFileSync} = require('node:child_process');
 const {once} = require('node:events');

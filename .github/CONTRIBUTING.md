@@ -27,10 +27,11 @@ docker compose -p omk-example -f docker/compose.web.yaml -f docker/compose.web.f
 
 The example, demo and automated tests need no provider key. For live downloads,
 enter your own key in the app. For explicitly online CLI commands, supply
-`POLYGON_API_KEY` in the process environment or use `--credentials-file` with
-a private file outside the checkout. The CLI checks the environment first.
-It does not load a repository `.env` automatically. See the
-[Docker instructions](../docs/DOCKER_DELIVERY.md) for the separate online profile.
+`MASSIVE_API_KEY` in the process environment. The deprecated `POLYGON_API_KEY`
+still works if the new name is unset. With both variables unset, `doctor` and
+`fetch` can use `--credentials-file` with a private file outside the checkout.
+See [credential precedence and migration](../docs/PROVIDER_TRANSPORT.md#invocation-and-credentials)
+and the [Docker instructions](../docs/DOCKER_DELIVERY.md) for the separate online profile.
 
 ## Development
 

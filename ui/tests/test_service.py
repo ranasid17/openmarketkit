@@ -8,6 +8,8 @@ import sys
 import tempfile
 import unittest
 
+from ui.tests.offline_env import child_environment
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -15,7 +17,7 @@ class ServiceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.workspace = tempfile.TemporaryDirectory()
-        environment = os.environ.copy()
+        environment = child_environment()
         environment['DRIFT_NETWORK_SPY'] = str(Path(cls.workspace.name) / 'network-spy')
         environment['PYTHONPATH'] = str(ROOT / 'ui/tests') + os.pathsep + environment.get('PYTHONPATH', '')
         cls.process = subprocess.Popen([sys.executable, str(ROOT / 'ui/app.py'), '--workspace-root',

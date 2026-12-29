@@ -21,8 +21,10 @@ drift-data doctor --help
 ```
 
 Live commands require explicit opt-in and a key already set as
-`POLYGON_API_KEY` in the environment, or a user-selected credentials file.
-Never put a key on the command line; no dotenv/QUSA discovery occurs.
+`MASSIVE_API_KEY` in the environment or a private file selected with
+`--credentials-file`. Both the current and deprecated environment variables
+take precedence over the file. See [credential precedence and migration](PROVIDER_TRANSPORT.md#invocation-and-credentials).
+Never put the key itself on the command line.
 
 ```sh
 drift-data doctor --online --config configs/data_v1.toml

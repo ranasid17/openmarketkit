@@ -1,4 +1,5 @@
 // Run from the repository root with Chrome and playwright-core.
+require('./offline_env.cjs');
 const assert = require('node:assert/strict');
 const {execFileSync, spawn} = require('node:child_process');
 const {once} = require('node:events');

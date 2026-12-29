@@ -1,4 +1,5 @@
 // Run with Chrome, playwright-core and axe-core. Only synthetic data enters the capture directory.
+require('./offline_env.cjs');
 const {chromium} = require('playwright-core');
 const axe = require('axe-core');
 const {spawn} = require('node:child_process');
@@ -31,7 +32,7 @@ async function walkthrough(zoom) {
   page.on('pageerror', e => failures.push(e.message));
   const server = spawn(process.env.PYTHON || 'python',
     ['ui/app.py','--fixture','--workspace-root',join(root,'library'),'--port','0'],
-    {stdio:['ignore','pipe','inherit'],env:{...process.env,POLYGON_API_KEY:''}});
+    {stdio:['ignore','pipe','inherit']});
   const enter = async selector => {
     const control = page.locator(selector);
     await control.waitFor();
