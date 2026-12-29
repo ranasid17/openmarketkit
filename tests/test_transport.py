@@ -1,9 +1,9 @@
 """D1 uses synthetic responses only; fake time makes retries instantaneous."""
 from datetime import datetime, timedelta, timezone
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
-import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -79,31 +79,33 @@ class CredentialTests(unittest.TestCase):
                     self.assertNotIn(SECRET, repr(caught.exception))
 
     def test_explicit_file_accepts_either_name_without_expansion(self):
-        with tempfile.TemporaryDirectory() as directory:
-            filename = Path(directory) / "private.env"
-            for name in ("MASSIVE_API_KEY", "POLYGON_API_KEY"):
-                with self.subTest(name=name):
-                    filename.write_text(f'OTHER=ignored\n{name} = "{SECRET}-$HOME"\n')
-                    key = resolve_credential(environ={}, credentials_file=filename)
-                    self.assertEqual(key.header(), "Bearer " + SECRET + "-$HOME")
+        filename = Path("private.env")
+        for name in ("MASSIVE_API_KEY", "POLYGON_API_KEY"):
+            stream = BytesIO(f'OTHER=ignored\n{name} = "{SECRET}-$HOME"\n'.encode())
+            with self.subTest(name=name), \
+                    patch.object(Path, "open", autospec=True, return_value=stream) as opened:
+                key = resolve_credential(environ={}, credentials_file=filename)
+                opened.assert_called_once_with(filename, "rb")
+                self.assertEqual(key.header(), "Bearer " + SECRET + "-$HOME")
 
     def test_file_rejects_missing_invalid_duplicate_and_mixed_assignments(self):
         massive = "MASSIVE_API_KEY=" + SECRET
         legacy = "POLYGON_API_KEY=" + SECRET
-        with tempfile.TemporaryDirectory() as directory:
-            filename = Path(directory) / "SENTINEL_PRIVATE_PATH"
-            for lines in (
-                ["OTHER=ignored"], ["MASSIVE_API_KEY="], ["POLYGON_API_KEY=short"],
-                [massive, massive], [legacy, legacy], [massive, legacy], [legacy, massive],
-                ["MASSIVE_API_KEY=", legacy], ["MASSIVE_API_KEY", legacy],
-            ):
-                with self.subTest(names=[line.partition("=")[0] for line in lines]):
-                    filename.write_text("\n".join(lines))
-                    with self.assertRaises(ProviderError) as caught:
-                        resolve_credential(environ={}, credentials_file=filename)
-                    self.assertEqual(caught.exception.code, FailureCode.CREDENTIAL)
-                    self.assertNotIn(SECRET, repr(caught.exception))
-                    self.assertNotIn(filename.name, str(caught.exception))
+        filename = Path("SENTINEL_PRIVATE_PATH")
+        for lines in (
+            ["OTHER=ignored"], ["MASSIVE_API_KEY="], ["POLYGON_API_KEY=short"],
+            [massive, massive], [legacy, legacy], [massive, legacy], [legacy, massive],
+            ["MASSIVE_API_KEY=", legacy], ["MASSIVE_API_KEY", legacy],
+        ):
+            stream = BytesIO("\n".join(lines).encode())
+            with self.subTest(names=[line.partition("=")[0] for line in lines]), \
+                    patch.object(Path, "open", autospec=True, return_value=stream) as opened:
+                with self.assertRaises(ProviderError) as caught:
+                    resolve_credential(environ={}, credentials_file=filename)
+                opened.assert_called_once_with(filename, "rb")
+                self.assertEqual(caught.exception.code, FailureCode.CREDENTIAL)
+                self.assertNotIn(SECRET, repr(caught.exception))
+                self.assertNotIn(filename.name, str(caught.exception))
 
     def test_missing_credential_path_is_redacted(self):
         with self.assertRaises(ProviderError) as caught:
